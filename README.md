@@ -5,7 +5,7 @@ Automated CAD (`.dxf`) pre-design engine for building MEP installations tailored
 ## Production Hybrid Architecture (ADR-0002)
 
 ```text
-[ Web UI / Angular ] ──▶ [ services/core-api (Java 21 · Spring Boot 3.5 · Spring AI Gemini) :8080 ]
+[ Web UI / Angular ] ──▶ [ services/core-api (Java 21 · Spring Boot 3.5 · Spring AI Gemini) :8088 ]
                                        │
                                        ├──▶ [ services/cad-worker (Python 3.12 · ezdxf · shapely) :8001 ]
                                        └──▶ [ PostgreSQL 16 + pgvector :5432 ]
@@ -25,11 +25,11 @@ Automated CAD (`.dxf`) pre-design engine for building MEP installations tailored
    ```bash
    cd services/cad-worker && uv run uvicorn ductia.main:app --host 127.0.0.1 --port 8001 --reload
    ```
-2. Start Spring Boot Core API (`:8080`):
+2. Start Spring Boot Core API (`:8088`):
    ```bash
    mvn -f services/core-api/pom.xml spring-boot:run
    ```
-3. Open `http://localhost:8080`.
+3. Open `http://localhost:8088`.
 4. *(Optional)* Enable Google Gemini *"Habla con el plano"*:
    ```bash
    GEMINI_API_KEY=<your_key> DUCTIA_AI_CHAT_MODEL=google-genai mvn -f services/core-api/pom.xml spring-boot:run
