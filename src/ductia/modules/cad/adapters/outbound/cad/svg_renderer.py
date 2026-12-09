@@ -117,62 +117,103 @@ class SvgFloorPlanRenderer:
                 )
             parts.append("</g>")
 
-            # Layer 4: Circuit numbers inside panels
-            parts.append('<g data-layer="circuits">')
-            circuit_font = max(7.5, min(11.5, 0.16 * scale))
-            for txt in overlay.texts:
-                if txt.layer != "DUCTIA_CIRCUITS":
-                    continue
+            # Layer 3b: Hydraulic connection corridors (DUCTIA_CONNECTIONS)
+            parts.append('<g data-layer="connections">')
+            for line in overlay.lines:
+                dash = ' stroke-dasharray="4 3"' if line.dashed else ""
                 parts.append(
-                    f'<text x="{sx(txt.x)}" y="{sy(txt.y)}" fill="#f8fafc" '
-                    f'font-family="ui-monospace,SFMono-Regular,monospace" '
-                    f'font-size="{circuit_font:.1f}" '
-                    f'font-weight="700" text-anchor="middle" dominant-baseline="central" '
-                    f'pointer-events="none">{escape(txt.text)}</text>'
+                    f'<line x1="{sx(line.x0)}" y1="{sy(line.y0)}" '
+                    f'x2="{sx(line.x1)}" y2="{sy(line.y1)}" '
+                    f'stroke="{line.color}" stroke-width="1.6" stroke-opacity="0.9"{dash}>'
+                    f"<title>{escape(line.label)}</title></line>"
                 )
             parts.append("</g>")
 
-            # Layer 5: Room labels
+            # Layer 4: Circuit numbers inside panels (scaled cleanly to each panel)
+            parts.append('<g data-layer="circuits">')
+            for rect in overlay.rects:
+                if not rect.label:
+                    continue
+                x_left = min(sx(rect.x0), sx(rect.x1))
+                y_top = min(sy(rect.y0), sy(rect.y1))
+                w_px = abs(sx(rect.x1) - sx(rect.x0))
+                h_px = abs(sy(rect.y1) - sy(rect.y0))
+                cx = x_left + w_px / 2.0
+                cy = y_top + h_px / 2.0
+                c_font = max(1.8, min(9.5, min(w_px, h_px) * 0.42))
+                parts.append(
+                    f'<text x="{cx:.2f}" y="{cy:.2f}" fill="#f8fafc" '
+                    f'font-family="ui-monospace,SFMono-Regular,monospace" '
+                    f'font-size="{c_font:.2f}" '
+                    f'font-weight="700" text-anchor="middle" dominant-baseline="central" '
+                    f'pointer-events="none">{escape(rect.label)}</text>'
+                )
+            parts.append("</g>")
+
+            # Layer 5: Compact world-proportional room labels (never clamp to huge px)
             parts.append('<g data-layer="labels">')
-            label_font = max(9.5, min(14.0, 0.22 * scale))
+            label_font = max(2.4, min(11.0, 0.22 * scale))
+            sub_font = max(2.0, label_font * 0.82)
+            halo_w = max(0.5, label_font * 0.24)
             for txt in overlay.texts:
                 if txt.layer != "DUCTIA_TEXTS":
                     continue
-                parts.append(
-                    f'<text x="{sx(txt.x)}" y="{sy(txt.y)}" fill="#f8fafc" '
-                    f'font-family="system-ui,-apple-system,sans-serif" '
-                    f'font-size="{label_font:.1f}" '
-                    f'font-weight="600" text-anchor="middle" dominant-baseline="central" '
-                    f'paint-order="stroke" stroke="#0b1120" stroke-width="3.2" '
-                    f'pointer-events="none">{escape(txt.text)}</text>'
-                )
+                lx = sx(txt.x)
+                ly = sy(txt.y)
+                if " | " in txt.text:
+                    line1, line2 = txt.text.split(" | ", 1)
+                    parts.append(
+                        f'<text x="{lx}" y="{ly}" fill="#f8fafc" '
+                        f'font-family="system-ui,-apple-system,sans-serif" '
+                        f'font-size="{label_font:.2f}" font-weight="600" '
+                        f'text-anchor="middle" dominant-baseline="central" '
+                        f'paint-order="stroke" stroke="#0b1120" stroke-width="{halo_w:.2f}" '
+                        f'pointer-events="none">'
+                        f'<tspan x="{lx}" dy="-0.55em">{escape(line1)}</tspan>'
+                        f'<tspan x="{lx}" dy="1.25em" font-size="{sub_font:.2f}" '
+                        f'fill="#bae6fd">{escape(line2)}</tspan></text>'
+                    )
+                else:
+                    parts.append(
+                        f'<text x="{lx}" y="{ly}" fill="#f8fafc" '
+                        f'font-family="system-ui,-apple-system,sans-serif" '
+                        f'font-size="{label_font:.2f}" font-weight="600" '
+                        f'text-anchor="middle" dominant-baseline="central" '
+                        f'paint-order="stroke" stroke="#0b1120" stroke-width="{halo_w:.2f}" '
+                        f'pointer-events="none">{escape(txt.text)}</text>'
+                    )
             parts.append("</g>")
 
             # Layer 6: Revision markers (DUCTIA_REVISION)
             parts.append('<g data-layer="revision">')
             for circle in overlay.circles:
-                r_px = max(5.5, min(14.0, circle.radius_m * scale))
+                r_px = max(2.4, min(12.0, circle.radius_m * scale))
                 parts.append(
-                    f'<circle cx="{sx(circle.x)}" cy="{sy(circle.y)}" r="{r_px:.1f}" '
-                    f'fill="none" stroke="{circle.color}" stroke-width="2.2" '
-                    f'stroke-dasharray="3 2">'
+                    f'<circle cx="{sx(circle.x)}" cy="{sy(circle.y)}" r="{r_px:.2f}" '
+                    f'fill="none" stroke="{circle.color}" stroke-width="1.6" '
+                    f'stroke-dasharray="2.5 1.5">'
                     f"<title>{escape(circle.label)}</title></circle>"
                 )
             parts.append("</g>")
         else:
             # Base-only room labels before radiant calculation runs
             parts.append('<g data-layer="labels">')
-            label_font = max(10.0, min(14.0, 0.22 * scale))
+            label_font = max(2.4, min(11.0, 0.22 * scale))
+            halo_w = max(0.5, label_font * 0.24)
             for room in floor_plan.rooms:
                 if room.centroid_m is None:
                     continue
+                lx = sx(room.centroid_m.x)
+                ly = sy(room.centroid_m.y)
                 parts.append(
-                    f'<text x="{sx(room.centroid_m.x)}" y="{sy(room.centroid_m.y)}" fill="#e2e8f0" '
+                    f'<text x="{lx}" y="{ly}" fill="#e2e8f0" '
                     f'font-family="system-ui,-apple-system,sans-serif" '
-                    f'font-size="{label_font:.1f}" '
-                    f'font-weight="600" text-anchor="middle" dominant-baseline="central" '
-                    f'paint-order="stroke" stroke="#0b1120" stroke-width="3.2">'
-                    f"{escape(room.name)} ({room.area_m2:.1f} m²)</text>"
+                    f'font-size="{label_font:.2f}" font-weight="600" '
+                    f'text-anchor="middle" dominant-baseline="central" '
+                    f'paint-order="stroke" stroke="#0b1120" stroke-width="{halo_w:.2f}">'
+                    f'<tspan x="{lx}" dy="-0.55em">{escape(room.name)}</tspan>'
+                    f'<tspan x="{lx}" dy="1.25em" font-size="{label_font * 0.82:.2f}" '
+                    f'fill="#94a3b8">{room.area_m2:.1f} m²</tspan></text>'
                 )
             parts.append("</g>")
 

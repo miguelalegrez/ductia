@@ -3,7 +3,12 @@
 from typing import Protocol
 
 from ductia.modules.cad.domain.models import Point2D, Room, Segment2D
-from ductia.modules.radiant.domain.models import PlacedPanel, ProjectFacts, RevisionMarker
+from ductia.modules.radiant.domain.models import (
+    ConnectionStrip,
+    PlacedPanel,
+    ProjectFacts,
+    RevisionMarker,
+)
 
 
 class PanelLayoutSolver(Protocol):
@@ -17,6 +22,7 @@ class PanelLayoutSolver(Protocol):
         facts: ProjectFacts,
         window_segments_m: tuple[Segment2D, ...],
         luminaire_points_m: tuple[Point2D, ...],
-    ) -> tuple[list[PlacedPanel], list[RevisionMarker]]:
-        """Return placed panels and any revision flags for a single room polygon."""
+        neighbor_polygons_m: tuple[tuple[Point2D, ...], ...] = (),
+    ) -> tuple[list[PlacedPanel], list[ConnectionStrip], list[RevisionMarker]]:
+        """Return placed panels, verified hydraulic connection strips, and revision flags."""
         ...

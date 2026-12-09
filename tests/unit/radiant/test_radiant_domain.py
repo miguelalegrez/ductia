@@ -72,6 +72,42 @@ class TestRiteRegulationsAndDewPoint:
             ProjectFacts(connection_gap_m=0.45)
 
 
+def test_paired_columns_solver_uses_back_to_back_and_verified_connection_strip() -> None:
+    """Verify I00 rule: columns pair back-to-back (0 mm) with verified 150-300 mm fitting strip."""
+    from ductia.modules.cad.domain import Point2D, Room
+    from ductia.modules.radiant.adapters.outbound.geometry.shapely_panel_solver import (
+        ShapelyColumnPanelSolver,
+    )
+
+    # 5.20 m x 4.00 m room fits 4 columns of 1.20 m = 4.80 m + 2 strips of 0.20 m (back-to-back!)
+    room = Room(
+        id="r1",
+        name="SALON",
+        layer="A-ROOM",
+        area_m2=20.8,
+        perimeter_m=18.4,
+        vertices_count=4,
+        polygon_m=(
+            Point2D(0.0, 0.0),
+            Point2D(5.2, 0.0),
+            Point2D(5.2, 4.0),
+            Point2D(0.0, 4.0),
+        ),
+    )
+    panels, strips, _ = ShapelyColumnPanelSolver().solve_room_layout(
+        room,
+        is_bathroom=False,
+        facts=ProjectFacts(connection_gap_m=0.17, max_active_ratio=0.70),
+        window_segments_m=(),
+        luminaire_points_m=(),
+    )
+
+    assert len(panels) > 0
+    assert len(strips) >= 1
+    assert all(0.17 <= s.gap_m <= 0.30 for s in strips)
+    assert all(p.outlet_side in {"left", "right", "top", "bottom"} for p in panels)
+
+
 def test_domain_packages_have_zero_framework_or_cad_imports() -> None:
     """Enforce GEMINI.md Rule #1: domain/ must remain 100% Python stdlib."""
     domain_dirs = [

@@ -7,6 +7,7 @@ from ductia.modules.cad.domain.overlay import (
     CadOverlay,
     OverlayCircle,
     OverlayLayerSpec,
+    OverlayLine,
     OverlayRect,
     OverlayText,
 )
@@ -114,12 +115,18 @@ class DesignRadiantCeiling:
                 )
                 continue
 
-            raw_panels, room_markers = self._solver.solve_room_layout(
+            neighbor_polys = tuple(
+                other.polygon_m
+                for other in floor_plan.rooms
+                if other.id != room.id and len(other.polygon_m) >= 3
+            )
+            raw_panels, room_strips, room_markers = self._solver.solve_room_layout(
                 room,
                 is_bathroom=bathroom,
                 facts=facts,
                 window_segments_m=floor_plan.window_segments_m,
                 luminaire_points_m=floor_plan.luminaire_points_m,
+                neighbor_polygons_m=neighbor_polys,
             )
             all_markers.extend(room_markers)
 
@@ -186,6 +193,12 @@ class DesignRadiantCeiling:
             if bathroom and facts.bathrooms_heating_only:
                 notes.append("Baño/aseo configurado solo calefacción (criterio RKS).")
 
+            if room_strips:
+                gap_mm = round(room_strips[0].gap_m * 1000)
+                notes.append(
+                    f"Conexión I00: espalda-espalda + {len(room_strips)} franja(s) de {gap_mm} mm."
+                )
+
             room_results.append(
                 RoomRadiantResult(
                     room_id=room.id,
@@ -202,6 +215,7 @@ class DesignRadiantCeiling:
                     estimated_heating_load_w=est_heat_load,
                     estimated_cooling_load_w=est_cool_load,
                     panel_counts_by_type=dict(counts),
+                    connection_strips=tuple(room_strips),
                     notes=tuple(notes),
                 )
             )
@@ -286,6 +300,7 @@ class DesignRadiantCeiling:
                         x1=p.x1,
                         y1=p.y1,
                         circuit_number=circuit_no,
+                        outlet_side=p.outlet_side,
                     )
                 )
             circuits.append(
@@ -314,6 +329,7 @@ def build_cad_overlay(
         OverlayLayerSpec("DUCTIA_PANEL_1000", 40, "#22c55e"),
         OverlayLayerSpec("DUCTIA_PANEL_500", 50, "#f59e0b"),
         OverlayLayerSpec("DUCTIA_PANEL_600", 60, "#a855f7"),
+        OverlayLayerSpec("DUCTIA_CONNECTIONS", 2, "#facc15"),
         OverlayLayerSpec("DUCTIA_CIRCUITS", 7, "#e2e8f0"),
         OverlayLayerSpec("DUCTIA_TEXTS", 7, "#f8fafc"),
         OverlayLayerSpec("DUCTIA_REVISION", 6, "#e879f9"),
@@ -323,10 +339,24 @@ def build_cad_overlay(
     rects: list[OverlayRect] = []
     texts: list[OverlayText] = []
     circles: list[OverlayCircle] = []
+    lines: list[OverlayLine] = []
 
     for room_res in design.rooms:
         if not room_res.included:
             continue
+        for strip in room_res.connection_strips:
+            lines.append(
+                OverlayLine(
+                    layer="DUCTIA_CONNECTIONS",
+                    x0=strip.x0,
+                    y0=strip.y0,
+                    x1=strip.x1,
+                    y1=strip.y1,
+                    label=f"Franja conexión {round(strip.gap_m * 1000)} mm ({room_res.room_name})",
+                    color="#facc15",
+                    dashed=True,
+                )
+            )
         for panel in room_res.panels:
             spec = PANEL_CATALOG[panel.panel_type]
             rects.append(
@@ -386,4 +416,5 @@ def build_cad_overlay(
         rects=tuple(rects),
         texts=tuple(texts),
         circles=tuple(circles),
+        lines=tuple(lines),
     )

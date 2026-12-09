@@ -66,6 +66,13 @@ class EzdxfFloorPlanWriter:
                 dxfattribs={"layer": circle.layer},
             )
 
+        for line in overlay.lines:
+            msp.add_line(
+                start=(line.x0 * inv_scale, line.y0 * inv_scale),
+                end=(line.x1 * inv_scale, line.y1 * inv_scale),
+                dxfattribs={"layer": line.layer},
+            )
+
         stream = io.StringIO()
         doc.write(stream)
         return stream.getvalue().encode("utf-8")

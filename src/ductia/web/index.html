@@ -351,6 +351,7 @@
             <button class="toggle-btn active" data-target="arch" type="button">Arquitectura</button>
             <button class="toggle-btn active" data-target="rooms" type="button">Estancias</button>
             <button class="toggle-btn active" data-target="panels" type="button">Paneles</button>
+            <button class="toggle-btn active" data-target="connections" type="button">Conexiones</button>
             <button class="toggle-btn active" data-target="circuits" type="button">Vías</button>
             <button class="toggle-btn active" data-target="labels" type="button">Etiquetas</button>
             <button class="toggle-btn active" data-target="revision" type="button">Revisión</button>
@@ -374,6 +375,7 @@
           <span><i class="swatch" style="background:#22c55e"></i> 1000×1200 (1,20 m²)</span>
           <span><i class="swatch" style="background:#f59e0b"></i> 500×1200 (0,60 m²)</span>
           <span><i class="swatch" style="background:#a855f7"></i> 600×600 baños (0,36 m²)</span>
+          <span><i class="swatch" style="background:#facc15;height:3px;border-radius:0"></i> Franja conexión (150–300 mm)</span>
           <span><i class="swatch" style="background:#e879f9;border-radius:999px"></i> DUCTIA_REVISION</span>
         </div>
       </div>
@@ -692,12 +694,12 @@
     });
 
     // Zoom & pan
-    $("zoom-in").addEventListener("click", () => { state.scale = Math.min(8, state.scale * 1.25); applyTransform(); });
-    $("zoom-out").addEventListener("click", () => { state.scale = Math.max(0.4, state.scale / 1.25); applyTransform(); });
+    $("zoom-in").addEventListener("click", () => { state.scale = Math.min(20, state.scale * 1.3); applyTransform(); });
+    $("zoom-out").addEventListener("click", () => { state.scale = Math.max(0.4, state.scale / 1.3); applyTransform(); });
     $("zoom-reset").addEventListener("click", resetZoom);
     $("viewport").addEventListener("wheel", (e) => {
       e.preventDefault();
-      state.scale = Math.max(0.4, Math.min(8, state.scale * (e.deltaY < 0 ? 1.12 : 0.89)));
+      state.scale = Math.max(0.4, Math.min(20, state.scale * (e.deltaY < 0 ? 1.15 : 0.87)));
       applyTransform();
     }, { passive: false });
     $("viewport").addEventListener("mousedown", (e) => {

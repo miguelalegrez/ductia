@@ -63,10 +63,23 @@ class PlacedPanel:
     x1: float
     y1: float
     circuit_number: int = 0
+    outlet_side: str = ""
 
     @property
     def area_m2(self) -> float:
         return PANEL_CATALOG[self.panel_type].area_m2
+
+
+@dataclass(frozen=True)
+class ConnectionStrip:
+    """Hydraulic connection corridor (150-300 mm) between facing panel outlet sides."""
+
+    room_id: str
+    x0: float
+    y0: float
+    x1: float
+    y1: float
+    gap_m: float
 
 
 @dataclass(frozen=True)
@@ -110,6 +123,7 @@ class RoomRadiantResult:
     estimated_heating_load_w: float
     estimated_cooling_load_w: float
     panel_counts_by_type: dict[str, int]
+    connection_strips: tuple[ConnectionStrip, ...] = ()
     notes: tuple[str, ...] = ()
 
     @property

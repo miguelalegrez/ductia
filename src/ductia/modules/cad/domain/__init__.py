@@ -16,6 +16,7 @@ from ductia.modules.cad.domain.overlay import (
     CadOverlay,
     OverlayCircle,
     OverlayLayerSpec,
+    OverlayLine,
     OverlayRect,
     OverlayText,
 )
@@ -31,6 +32,7 @@ __all__ = [
     "LayerSummary",
     "OverlayCircle",
     "OverlayLayerSpec",
+    "OverlayLine",
     "OverlayRect",
     "OverlayText",
     "Point2D",
