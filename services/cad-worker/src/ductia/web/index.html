@@ -218,14 +218,14 @@
     <div class="brand">
       <div class="logo">D</div>
       <div>
-        <h1>Ductia <span style="font-weight:400;color:#38bdf8;">Beta v0.1</span></h1>
-        <small>Prediseño CAD de techo radiante · Normativa española (RITE · CTE · EN 14240/14037)</small>
+        <h1>Ductia <span style="font-weight:400;color:#38bdf8;">Beta v0.2</span></h1>
+        <small>Prediseño CAD de techo radiante · Spring Boot + Spring AI (Gemini) + Worker CAD</small>
       </div>
     </div>
     <div class="badges">
-      <span class="badge ok">0 tokens LLM · 100 % determinista</span>
+      <span id="finops-badge" class="badge ok">FinOps: 0 tokens · 0,0000 € / 0,30 € plano</span>
       <span class="badge accent">DXF original intocable</span>
-      <span class="badge">MVP #1 — Techo Radiante</span>
+      <span class="badge">Java 21 + Python ezdxf/shapely</span>
     </div>
   </header>
 
@@ -358,7 +358,7 @@
           </div>
           <div class="row">
             <button class="btn" id="zoom-out" type="button">−</button>
-            <button class="btn" id="zoom-reset" type="button">Ajustar</button>
+            <button class="btn" id="zoom-reset" type="button">100 %</button>
             <button class="btn" id="zoom-in" type="button">+</button>
             <a id="btn-export" class="btn primary hidden" href="#" download>Descargar DXF (DUCTIA_*)</a>
           </div>
@@ -385,12 +385,26 @@
           <button class="tab active" data-tab="rooms" type="button">Estancias y despiece</button>
           <button class="tab" data-tab="circuits" type="button">Vías hidráulicas</button>
           <button class="tab" data-tab="normative" type="button">Normativa RITE / CTE</button>
+          <button class="tab" data-tab="assistant" type="button">Habla con el plano (Gemini)</button>
           <button class="tab" data-tab="autocad" type="button">Cómo pegar en AutoCAD</button>
         </div>
 
         <div id="tab-rooms"></div>
         <div id="tab-circuits" class="hidden"></div>
         <div id="tab-normative" class="hidden"></div>
+        <div id="tab-assistant" class="hidden">
+          <p style="font-size:12.5px;color:#94a3b8;margin-top:0;">
+            Consulta sobre tu plano con <strong>Spring AI + Google Gemini</strong> protegido por límites FinOps (máx. 0,05 €/petición · 0,30 €/plano) y aislamiento contra <em>prompt injection</em>.
+          </p>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="ask-input" type="text" placeholder="Ej: ¿Qué estancias tienen déficit de frío y qué exige el RITE sobre punto de rocío?"
+              style="flex:1;background:#0b1324;color:#e2e8f0;border:1px solid #24324a;border-radius:8px;padding:9px 12px;font-size:13px;" />
+            <button id="btn-ask" class="btn primary" type="button">Preguntar a Gemini</button>
+          </div>
+          <div id="ask-output" class="norm-card" style="min-height:70px;white-space:pre-wrap;font-size:13px;color:#cbd5e1;">
+            El cálculo CAD y RITE consume 0 tokens. Escribe una pregunta arriba cuando quieras consultar al asistente.
+          </div>
+        </div>
         <div id="tab-autocad" class="hidden" style="font-size:13px;color:#cbd5e1;">
           <p><strong>El archivo original nunca se modifica.</strong> El DXF descargado contiene solo las capas <code>DUCTIA_*</code> en las mismas coordenadas y unidades del plano original:</p>
           <ol>
@@ -458,8 +472,23 @@
 
     function applyTransform() {
       $("svg-stage").style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+      $("zoom-reset").textContent = `${Math.round(state.scale * 100)} %`;
     }
     function resetZoom() { state.scale = 1; state.tx = 0; state.ty = 0; applyTransform(); }
+
+    function zoomAt(clientX, clientY, factor) {
+      const rect = $("viewport").getBoundingClientRect();
+      const mx = clientX - rect.left;
+      const my = clientY - rect.top;
+      const prevScale = state.scale;
+      const nextScale = Math.max(0.5, Math.min(25, prevScale * factor));
+      if (nextScale === prevScale) return;
+      const ratio = nextScale / prevScale;
+      state.tx = mx - (mx - state.tx) * ratio;
+      state.ty = my - (my - state.ty) * ratio;
+      state.scale = nextScale;
+      applyTransform();
+    }
 
     function applyLayerToggles() {
       document.querySelectorAll("#layer-toggles .toggle-btn").forEach((btn) => {
@@ -693,15 +722,30 @@
       });
     });
 
-    // Zoom & pan
-    $("zoom-in").addEventListener("click", () => { state.scale = Math.min(20, state.scale * 1.3); applyTransform(); });
-    $("zoom-out").addEventListener("click", () => { state.scale = Math.max(0.4, state.scale / 1.3); applyTransform(); });
+    // Zoom & pan (smooth trackpad/pinch + cursor-centered like AutoCAD/Figma)
+    $("zoom-in").addEventListener("click", () => {
+      const r = $("viewport").getBoundingClientRect();
+      zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.25);
+    });
+    $("zoom-out").addEventListener("click", () => {
+      const r = $("viewport").getBoundingClientRect();
+      zoomAt(r.left + r.width / 2, r.top + r.height / 2, 0.8);
+    });
     $("zoom-reset").addEventListener("click", resetZoom);
     $("viewport").addEventListener("wheel", (e) => {
       e.preventDefault();
-      state.scale = Math.max(0.4, Math.min(20, state.scale * (e.deltaY < 0 ? 1.15 : 0.87)));
-      applyTransform();
+      // Normalize line/page wheel modes to pixels and clamp trackpad momentum spikes
+      let dy = e.deltaY;
+      if (e.deltaMode === 1) dy *= 16;
+      else if (e.deltaMode === 2) dy *= 120;
+      const clamped = Math.max(-45, Math.min(45, dy));
+      const sensitivity = e.ctrlKey ? 0.010 : 0.0028;
+      const factor = Math.exp(-clamped * sensitivity);
+      zoomAt(e.clientX, e.clientY, factor);
     }, { passive: false });
+    $("viewport").addEventListener("dblclick", (e) => {
+      zoomAt(e.clientX, e.clientY, 1.6);
+    });
     $("viewport").addEventListener("mousedown", (e) => {
       state.dragging = true; state.dragStartX = e.clientX - state.tx; state.dragStartY = e.clientY - state.ty;
     });
@@ -718,10 +762,31 @@
       tab.addEventListener("click", () => {
         document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
         tab.classList.add("active");
-        ["rooms", "circuits", "normative", "autocad"].forEach((name) => {
+        ["rooms", "circuits", "normative", "assistant", "autocad"].forEach((name) => {
           $("tab-" + name).classList.toggle("hidden", tab.dataset.tab !== name);
         });
       });
+    });
+
+    // Talk to the plan (Spring AI + Google Gemini + FinOps)
+    $("btn-ask").addEventListener("click", async () => {
+      if (!state.planId) return;
+      const question = $("ask-input").value.trim();
+      if (!question) return;
+      const out = $("ask-output");
+      out.textContent = "Consultando a Spring AI (Google Gemini) bajo límites FinOps...";
+      const res = await fetch(`/api/v1/plans/${state.planId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        out.textContent = "⚠ " + (data.detail || "Error en asistente IA");
+        return;
+      }
+      out.textContent = `${data.answer}\n\n— Modelo: ${data.model} | Tokens: ${data.totalTokens} (${data.promptTokens} in / ${data.completionTokens} out) | Coste petición: ${data.requestCostEur.toFixed(6)} € | Acumulado plano: ${data.planSpentEur.toFixed(6)} € / ${data.planBudgetLimitEur.toFixed(2)} €`;
+      $("finops-badge").textContent = `FinOps: ${data.totalTokens} tokens · ${data.planSpentEur.toFixed(4)} € / ${data.planBudgetLimitEur.toFixed(2)} € plano`;
     });
   </script>
 </body>
