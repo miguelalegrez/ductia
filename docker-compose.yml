@@ -46,5 +46,14 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
 
+  web:
+    build:
+      context: ./apps/web
+    container_name: ductia-web
+    depends_on:
+      - core-api
+    ports:
+      - "4200:80"
+
 volumes:
   ductia_pgdata:
