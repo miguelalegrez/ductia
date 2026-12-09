@@ -509,7 +509,10 @@ def create_plans_router(service: BetaPlanService) -> APIRouter:
             svg_markup = service.render_preview_svg(plan_id)
         except KeyError as exc:
             raise HTTPException(status_code=404, detail=f"Plan '{plan_id}' not found.") from exc
-        return Response(content=svg_markup, media_type="image/svg+xml")
+        return Response(
+            content=svg_markup.encode("utf-8"),
+            media_type="image/svg+xml; charset=utf-8",
+        )
 
     @router.get("/{plan_id}/export.dxf")
     def export_dxf(plan_id: str) -> Response:

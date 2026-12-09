@@ -22,6 +22,8 @@ import org.springframework.web.multipart.MultipartFile;
 public class PlanController {
 
     private static final String DEFAULT_TENANT = "default-tenant";
+    private static final MediaType JSON_UTF8 = MediaType.parseMediaType("application/json;charset=UTF-8");
+    private static final MediaType SVG_UTF8 = MediaType.parseMediaType("image/svg+xml;charset=UTF-8");
 
     private final PlanWorkflowService workflowService;
 
@@ -29,27 +31,27 @@ public class PlanController {
         this.workflowService = workflowService;
     }
 
-    @PostMapping(value = "/upload", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/upload", produces = "application/json;charset=UTF-8")
     public ResponseEntity<String> uploadDxf(
             @RequestParam("file") MultipartFile file,
             @RequestHeader(value = "X-Tenant-Id", defaultValue = DEFAULT_TENANT) String tenantId
     ) throws IOException {
         String body = workflowService.uploadPlan(tenantId, file.getOriginalFilename(), file.getBytes());
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+        return ResponseEntity.ok().contentType(JSON_UTF8).body(body);
     }
 
-    @PostMapping(value = "/load-sample", produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = "/load-sample", produces = "application/json;charset=UTF-8")
     public ResponseEntity<String> loadSample(
             @RequestHeader(value = "X-Tenant-Id", defaultValue = DEFAULT_TENANT) String tenantId
     ) {
         String body = workflowService.loadSamplePlan(tenantId);
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+        return ResponseEntity.ok().contentType(JSON_UTF8).body(body);
     }
 
     @PostMapping(
             value = "/{planId}/design",
             consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE
+            produces = "application/json;charset=UTF-8"
     )
     public ResponseEntity<String> designRadiant(
             @PathVariable String planId,
@@ -57,13 +59,13 @@ public class PlanController {
             @RequestHeader(value = "X-Tenant-Id", defaultValue = DEFAULT_TENANT) String tenantId
     ) {
         String body = workflowService.runRadiantDesign(tenantId, planId, requestJson);
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(body);
+        return ResponseEntity.ok().contentType(JSON_UTF8).body(body);
     }
 
-    @GetMapping(value = "/{planId}/preview.svg", produces = "image/svg+xml")
+    @GetMapping(value = "/{planId}/preview.svg", produces = "image/svg+xml;charset=UTF-8")
     public ResponseEntity<String> previewSvg(@PathVariable String planId) {
         return ResponseEntity.ok()
-                .contentType(MediaType.valueOf("image/svg+xml"))
+                .contentType(SVG_UTF8)
                 .body(workflowService.previewSvg(planId));
     }
 

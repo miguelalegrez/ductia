@@ -4,12 +4,14 @@ import com.ductia.modules.projects.ports.CadWorkerPort;
 import com.ductia.shared.config.DuctiaProperties;
 import com.ductia.shared.error.CadValidationException;
 import com.ductia.shared.error.DuctiaException;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
+import org.springframework.http.converter.StringHttpMessageConverter;
 import org.springframework.stereotype.Component;
 import org.springframework.util.LinkedMultiValueMap;
 import org.springframework.util.MultiValueMap;
@@ -18,7 +20,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 
 // NOTE(learning-es): Adaptador Outbound que comunica `core-api` (Java 21) con `cad-worker`
-// (Python `ezdxf`/`shapely`) usando `RestClient` moderno de Spring 6.1+ con timeouts estrictos.
+// (Python `ezdxf`/`shapely`) usando `RestClient` moderno de Spring 6.1+ con UTF-8 forzado
+// (evita que acentos y ñ como "Habitación" o "Baño" se corrompan por defecto en ISO-8859-1).
 @Component
 public class RestClientCadWorkerAdapter implements CadWorkerPort {
 
@@ -33,6 +36,10 @@ public class RestClientCadWorkerAdapter implements CadWorkerPort {
         this.restClient = RestClient.builder()
                 .baseUrl(properties.cadWorker().baseUrl())
                 .requestFactory(factory)
+                .messageConverters(converters -> {
+                    converters.removeIf(StringHttpMessageConverter.class::isInstance);
+                    converters.addFirst(new StringHttpMessageConverter(StandardCharsets.UTF_8));
+                })
                 .build();
     }
 
@@ -104,10 +111,11 @@ public class RestClientCadWorkerAdapter implements CadWorkerPort {
     @Override
     public String fetchPreviewSvg(String planId) {
         try {
-            return restClient.get()
+            byte[] raw = restClient.get()
                     .uri("/api/v1/plans/{planId}/preview.svg", planId)
                     .retrieve()
-                    .body(String.class);
+                    .body(byte[].class);
+            return raw != null ? new String(raw, StandardCharsets.UTF_8) : "";
         } catch (RestClientException ex) {
             throw new DuctiaException("CAD worker unavailable rendering SVG: " + ex.getMessage(), ex);
         }
