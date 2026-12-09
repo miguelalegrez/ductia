@@ -40,3 +40,4 @@ Ductia is a B2B SaaS platform for automated CAD (`.dxf`) pre-design of building 
   - `uv run pytest`
   - `uv run ruff check .`
 - **Mentoring Mode:** Key domain logic, invariants, and core algorithms are scaffolded with `TODO(human)` markers so the developer implements and owns the core logic step by step.
+- **Temporary Learning Comments:** Important classes may include temporary explanatory comments in Spanish tagged with `# NOTE(learning-es):` to aid onboarding. These comments MUST be tracked in specs and removed once the developer masters the module (easily searchable via `grep -rn "NOTE(learning-es)" src/`).

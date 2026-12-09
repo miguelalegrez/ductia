@@ -27,6 +27,7 @@ htmlcov/
 # Real CAD samples & private client drawings (never commit real client DXFs)
 samples/
 data/samples/
+AUTOCAD TECHO/
 *.dwg
 
 # OS & IDEs
