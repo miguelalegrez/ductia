@@ -8,27 +8,31 @@ import { DuctiaApiService } from './core/services/ductia-api.service';
   standalone: true,
   imports: [RouterOutlet],
   template: `
-    <header class="topbar">
+    <header class="masthead">
       <div class="brand">
-        <div class="logo">D</div>
-        <div>
-          <h1>Ductia <span class="ver">Angular 19</span></h1>
-          <small>Prediseño CAD de techo radiante · Spring Boot 3.5 + Spring AI (Gemini) + Worker CAD</small>
-        </div>
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="3" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M7 7.5h10M7 12h10M7 16.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span class="wordmark">Ductia</span>
+        <span class="divider" aria-hidden="true"></span>
+        <span class="subtitle">Techo radiante CAD bajo RITE y CTE</span>
       </div>
 
-      <div class="badges">
+      <div class="telemetry num">
         @if (health(); as h) {
-          <span class="badge" [class.ok]="h.cadWorker === 'up'" [class.warn]="h.cadWorker !== 'up'">
-            API: {{ h.status }} · CAD Worker: {{ h.cadWorker }}
+          <span class="meta-item">
+            Motor CAD: <strong [class.down]="h.cadWorker !== 'up'">{{ h.cadWorker === 'up' ? 'activo' : 'sin conexión' }}</strong>
           </span>
-          <span class="badge accent">
-            Gemini: {{ h.llmEnabled ? 'activo' : 'modo 0-tokens' }}
+          <span class="divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            Asistente Gemini: <strong>{{ h.llmEnabled ? 'conectado' : '0 tokens' }}</strong>
           </span>
         }
         @if (finops(); as f) {
-          <span class="badge ok">
-            FinOps: {{ f.totalTokens }} tokens · {{ f.spentEur.toFixed(4) }} € / {{ f.planLimitEur.toFixed(2) }} € plano
+          <span class="divider" aria-hidden="true"></span>
+          <span class="meta-item">
+            Consumo IA: <strong>{{ f.totalTokens }} tokens</strong> ({{ f.spentEur.toFixed(4) }} € de {{ f.planLimitEur.toFixed(2) }} €)
           </span>
         }
       </div>
@@ -36,47 +40,78 @@ import { DuctiaApiService } from './core/services/ductia-api.service';
 
     <router-outlet />
 
-    <footer class="disclaimer">
-      <strong>Aviso técnico:</strong> Ductia genera un prediseño determinista basado en curvas de ensayo EN 14240/14037
-      y normativa española vigente (RITE / CTE). El técnico competente debe revisar, validar y firmar el proyecto final.
+    <footer class="sheet-footer">
+      <p>
+        Prediseño determinista basado en ensayos EN 14240 y EN 14037 y normativa española vigente (RITE y CTE).
+        La revisión, validación y firma del proyecto corresponden al técnico competente.
+      </p>
     </footer>
   `,
   styles: `
-    .topbar {
+    .masthead {
       display: flex;
       align-items: center;
       justify-content: space-between;
       flex-wrap: wrap;
-      gap: 12px;
-      padding: 12px 20px;
-      background: var(--panel);
+      gap: 16px;
+      min-height: 56px;
+      padding: 0 20px;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 30;
     }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .logo {
-      width: 34px; height: 34px; border-radius: 8px;
-      background: linear-gradient(135deg, #0284c7, #38bdf8);
-      display: grid; place-items: center; font-weight: 800; color: #04111d;
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
     }
-    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
-    .brand .ver { font-weight: 400; color: var(--accent); font-size: 14px; }
-    .brand small { color: var(--muted); font-size: 11.5px; display: block; }
-    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
-    .badge {
-      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
-      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
-      &.accent { color: var(--accent); border-color: #1e4b6e; }
-      &.ok { color: #86efac; border-color: #166534; }
-      &.warn { color: #fde68a; border-color: #854d0e; }
+    .mark {
+      width: 24px;
+      height: 24px;
+      color: var(--accent);
+      flex-shrink: 0;
     }
-    .disclaimer {
-      max-width: 100%;
-      padding: 0 20px 28px;
-      font-size: 12px;
-      color: var(--muted);
+    .wordmark {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+    }
+    .subtitle {
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+    .divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+    .telemetry {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+      strong { color: var(--ink); font-weight: 600; }
+      strong.down { color: var(--alert); }
+    }
+    .sheet-footer {
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 20px;
+      p {
+        margin: 0;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
+    }
+    @media (max-width: 760px) {
+      .masthead { padding: 10px 14px; }
+      .subtitle, .divider { display: none; }
     }
   `,
 })

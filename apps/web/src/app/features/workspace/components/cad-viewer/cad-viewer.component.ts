@@ -18,45 +18,50 @@ interface LayerToggle {
   active: boolean;
 }
 
-// NOTE(learning-es): Componente visor CAD vectorial (SVG) en Angular 19 Standalone + Signals.
-// Implementa zoom suave para touchpad macOS centrado en el cursor, paneo con arrastre,
-// encendido/apagado de capas SVG en vivo y modo pantalla completa (tecla Esc para salir).
+// NOTE(learning-es): Lámina técnica vectorial interactiva con estética de espacio papel CAD.
+// Control segmentado conectado para capas (sin muros de botones sueltos), zoom suave centrado
+// en cursor para touchpad macOS y modo pantalla completa con Esc.
 @Component({
   selector: 'app-cad-viewer',
   standalone: true,
   template: `
-    <div class="card viewer-card" [class.expanded]="expanded()">
-      <div class="viewer-toolbar">
-        <div class="layer-toggles">
+    <div class="viewer-shell" [class.expanded]="expanded()">
+      <div class="toolstrip">
+        <div class="tool-left">
           <button
-            class="toggle-btn"
-            [class.active]="sidebarCollapsed()"
+            class="btn"
             type="button"
-            title="Mostrar/ocultar panel izquierdo"
             (click)="toggleSidebar.emit()"
           >
-            ◧ Panel
+            {{ sidebarCollapsed() ? 'Mostrar panel' : 'Ocultar panel' }}
           </button>
-          @for (layer of layers(); track layer.key) {
-            <button
-              class="toggle-btn"
-              [class.active]="layer.active"
-              type="button"
-              (click)="toggleLayer(layer.key)"
-            >
-              {{ layer.label }}
-            </button>
-          }
+
+          <div class="segmented" role="group" aria-label="Visibilidad de capas">
+            @for (layer of layers(); track layer.key) {
+              <button
+                class="seg-item"
+                [class.active]="layer.active"
+                type="button"
+                [attr.aria-pressed]="layer.active"
+                (click)="toggleLayer(layer.key)"
+              >
+                {{ layer.label }}
+              </button>
+            }
+          </div>
         </div>
-        <div class="row">
-          <button class="btn" type="button" (click)="zoomCenter(0.8)">−</button>
-          <button class="btn" type="button" (click)="resetZoom()">{{ zoomPct() }} %</button>
-          <button class="btn" type="button" (click)="zoomCenter(1.25)">+</button>
+
+        <div class="tool-right">
+          <div class="segmented num" role="group" aria-label="Controles de zoom">
+            <button class="seg-item" type="button" (click)="zoomCenter(0.8)" aria-label="Alejar">−</button>
+            <button class="seg-item" type="button" (click)="resetZoom()">{{ zoomPct() }} %</button>
+            <button class="seg-item" type="button" (click)="zoomCenter(1.25)" aria-label="Acercar">+</button>
+          </div>
           <button class="btn" type="button" (click)="toggleExpanded()">
-            {{ expanded() ? '✕ Salir' : '⛶ Ampliar' }}
+            {{ expanded() ? 'Salir' : 'Pantalla completa' }}
           </button>
           @if (exportUrl()) {
-            <a class="btn primary" [href]="exportUrl()" download>Descargar DXF (DUCTIA_*)</a>
+            <a class="btn primary" [href]="exportUrl()" download>Descargar DXF</a>
           }
         </div>
       </div>
@@ -77,74 +82,100 @@ interface LayerToggle {
           ></div>
         } @else {
           <div class="empty-stage">
-            Sube un plano <code>.dxf</code> o pulsa «Probar con plano de ejemplo» para empezar.
+            <div class="empty-copy">
+              <h1>Plano de trabajo CAD</h1>
+              <p>
+                Sube un archivo DXF desde el panel izquierdo o carga el plano de ejemplo para
+                inspeccionar estancias, dimensionar paneles radiantes y exportar capas limpias.
+              </p>
+            </div>
           </div>
         }
       </div>
 
-      <div class="legend">
-        <span><i class="swatch" style="background:#38bdf8"></i> 2000×1200 (2,40 m²)</span>
-        <span><i class="swatch" style="background:#22c55e"></i> 1000×1200 (1,20 m²)</span>
-        <span><i class="swatch" style="background:#f59e0b"></i> 500×1200 (0,60 m²)</span>
-        <span><i class="swatch" style="background:#a855f7"></i> 600×600 baños (0,36 m²)</span>
-        <span><i class="swatch line" style="background:#facc15"></i> Franja conexión (150–300 mm)</span>
-        <span><i class="swatch dot" style="background:#e879f9"></i> DUCTIA_REVISION</span>
+      <div class="legend num">
+        <span><i class="swatch" style="background:#2563EB"></i> Panel 2000×1200 (2,40 m²)</span>
+        <span><i class="swatch" style="background:#0D9488"></i> Panel 1000×1200 (1,20 m²)</span>
+        <span><i class="swatch" style="background:#D97706"></i> Panel 500×1200 (0,60 m²)</span>
+        <span><i class="swatch" style="background:#7C3AED"></i> Baño 600×600 (0,36 m²)</span>
+        <span><i class="swatch line" style="background:#B45309"></i> Franja de conexión (150 a 300 mm)</span>
+        <span><i class="swatch dot" style="background:#C026D3"></i> Marca de revisión</span>
       </div>
     </div>
   `,
   styles: `
-    .viewer-toolbar {
+    .viewer-shell {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+
+      &.expanded {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        border: none;
+        .viewport {
+          flex: 1;
+          height: auto;
+          min-height: 0;
+        }
+      }
+    }
+    .toolstrip {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 10px;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
     }
-    .layer-toggles {
+    .tool-left,
+    .tool-right {
       display: flex;
-      gap: 6px;
       flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
     }
-    .toggle-btn {
-      font-size: 11.5px;
-      padding: 4px 9px;
-      border-radius: 6px;
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      background: var(--surface-subtle);
+    }
+    .seg-item {
+      height: 34px;
+      padding: 0 10px;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
       cursor: pointer;
-      border: 1px solid var(--border);
-      background: #0b1324;
-      color: var(--muted);
+      transition: background-color 150ms var(--ease-out), color 150ms var(--ease-out);
+
+      &:last-child { border-right: none; }
+      &:hover { color: var(--ink); background: #edf1f7; }
       &.active {
-        border-color: var(--accent);
-        color: var(--text);
-        background: #132a45;
+        background: var(--surface);
+        color: var(--accent);
+        font-weight: 600;
       }
     }
     .viewport {
-      height: calc(100vh - 210px);
-      min-height: 620px;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      background: #0b1120;
+      height: calc(100vh - 196px);
+      min-height: 580px;
+      background: var(--surface-canvas);
       overflow: hidden;
       position: relative;
       cursor: grab;
       user-select: none;
       &:active { cursor: grabbing; }
-    }
-    .viewer-card.expanded {
-      position: fixed;
-      inset: 12px;
-      z-index: 60;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
-      .viewport {
-        flex: 1;
-        height: auto;
-        min-height: 0;
-      }
     }
     .svg-stage {
       width: 100%;
@@ -156,22 +187,59 @@ interface LayerToggle {
       height: 100%;
       display: grid;
       place-items: center;
-      color: #64748b;
-      font-size: 14px;
+      padding: 24px;
+      background-image:
+        linear-gradient(to right, #e8edf3 1px, transparent 1px),
+        linear-gradient(to bottom, #e8edf3 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+    .empty-copy {
+      max-width: 44ch;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 32px;
+      h1 {
+        margin: 0 0 8px;
+        font-size: 1.5rem;
+        font-weight: 700;
+        letter-spacing: -0.025em;
+        color: var(--ink);
+      }
+      p {
+        margin: 0;
+        font-size: var(--text-body);
+        color: var(--ink-secondary);
+      }
     }
     .legend {
       display: flex;
-      gap: 14px;
+      gap: 18px;
       flex-wrap: wrap;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
-      span { display: inline-flex; align-items: center; gap: 6px; }
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface-subtle);
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+      span { display: inline-flex; align-items: center; gap: 7px; }
     }
     .swatch {
-      width: 12px; height: 12px; border-radius: 3px; display: inline-block;
-      &.line { height: 3px; border-radius: 0; }
+      width: 11px;
+      height: 11px;
+      border-radius: 2px;
+      display: inline-block;
+      &.line { height: 2.5px; width: 14px; border-radius: 0; }
       &.dot { border-radius: 999px; }
+    }
+    @media (max-width: 760px) {
+      .viewport { height: 54vh; min-height: 320px; }
+      .segmented {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        max-width: 100%;
+      }
+      .seg-item { white-space: nowrap; flex-shrink: 0; }
     }
   `,
 })
@@ -192,7 +260,7 @@ export class CadViewerComponent {
   readonly ty = signal(0);
 
   readonly layers = signal<LayerToggle[]>([
-    { key: 'arch', label: 'Arquitectura', active: true },
+    { key: 'arch', label: 'Muros', active: true },
     { key: 'rooms', label: 'Estancias', active: true },
     { key: 'panels', label: 'Paneles', active: true },
     { key: 'connections', label: 'Conexiones', active: true },
@@ -218,7 +286,6 @@ export class CadViewerComponent {
 
   constructor() {
     effect(() => {
-      // Reset zoom and reapply layer visibility whenever a new SVG arrives
       this.svgMarkup();
       this.resetZoom();
       queueMicrotask(() => this.applyLayerVisibility());

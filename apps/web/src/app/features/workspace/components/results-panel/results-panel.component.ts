@@ -4,49 +4,44 @@ import { AssistantAnswer, RadiantDesignResponse } from '../../../../core/models/
 
 type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
 
-// NOTE(learning-es): Panel de Result Cards, tablas de estancias/vías, semáforo normativo RITE
-// y chat "Habla con el plano" conectado a Spring AI (Google Gemini) con trazabilidad FinOps.
+// NOTE(learning-es): Hoja técnica inferior de resultados sin tarjetas anidadas:
+// franja tipográfica de balance energético + pestañas limpias de tabla y normativa RITE.
 @Component({
   selector: 'app-results-panel',
   standalone: true,
   imports: [FormsModule],
   template: `
     @if (design(); as data) {
-      <div class="kpi-grid">
-        <div class="kpi">
-          <div class="label">Sup. climatizada</div>
-          <div class="value">{{ data.summary.total_conditioned_area_m2 }} m²</div>
-          <div class="sub">{{ includedRoomCount(data) }} estancias</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Panel activo</div>
-          <div class="value accent">{{ data.summary.total_active_area_m2 }} m²</div>
-          <div class="sub">{{ data.summary.global_active_ratio_pct }} % cobertura global</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Paneles / Vías</div>
-          <div class="value">{{ data.summary.total_panels }} / {{ data.summary.total_circuits }}</div>
-          <div class="sub">Máx. 12 m² por vía</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Potencia Calor</div>
-          <div class="value heat">{{ (data.summary.total_heating_w / 1000).toFixed(2) }} kW</div>
-          <div class="sub">Est. {{ (data.summary.total_estimated_heating_load_w / 1000).toFixed(2) }} kW</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Potencia Frío</div>
-          <div class="value accent">{{ (data.summary.total_cooling_w / 1000).toFixed(2) }} kW</div>
-          <div class="sub">Rocío: {{ data.summary.dew_point_c }} °C</div>
-        </div>
-        <div class="kpi">
-          <div class="label">Coste IA (FinOps)</div>
-          <div class="value ok">{{ data.summary.llm_tokens_used }} tokens</div>
-          <div class="sub">{{ data.summary.revision_markers_count }} marca(s) revisión</div>
-        </div>
-      </div>
+      <section class="results-sheet">
+        <dl class="summary-strip num">
+          <div class="metric">
+            <dt>Superficie climatizada</dt>
+            <dd>{{ data.summary.total_conditioned_area_m2 }} m²</dd>
+            <span class="sub">{{ includedRoomCount(data) }} estancias incluidas</span>
+          </div>
+          <div class="metric">
+            <dt>Superficie activa</dt>
+            <dd class="accent">{{ data.summary.total_active_area_m2 }} m²</dd>
+            <span class="sub">{{ data.summary.global_active_ratio_pct }} % de cobertura</span>
+          </div>
+          <div class="metric">
+            <dt>Paneles y vías</dt>
+            <dd>{{ data.summary.total_panels }} / {{ data.summary.total_circuits }}</dd>
+            <span class="sub">Máximo 12 m² por vía</span>
+          </div>
+          <div class="metric">
+            <dt>Potencia calefacción</dt>
+            <dd>{{ (data.summary.total_heating_w / 1000).toFixed(2) }} kW</dd>
+            <span class="sub">Demanda est. {{ (data.summary.total_estimated_heating_load_w / 1000).toFixed(2) }} kW</span>
+          </div>
+          <div class="metric">
+            <dt>Potencia refrigeración</dt>
+            <dd>{{ (data.summary.total_cooling_w / 1000).toFixed(2) }} kW</dd>
+            <span class="sub">Punto de rocío {{ data.summary.dew_point_c }} °C</span>
+          </div>
+        </dl>
 
-      <div class="card">
-        <div class="tabs">
+        <nav class="tabs" aria-label="Vistas de cálculo">
           <button class="tab" [class.active]="activeTab() === 'rooms'" (click)="activeTab.set('rooms')">
             Estancias y despiece
           </button>
@@ -54,215 +49,278 @@ type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
             Vías hidráulicas
           </button>
           <button class="tab" [class.active]="activeTab() === 'normative'" (click)="activeTab.set('normative')">
-            Normativa RITE / CTE
+            Normativa RITE y CTE
           </button>
           <button class="tab" [class.active]="activeTab() === 'assistant'" (click)="activeTab.set('assistant')">
-            Habla con el plano (Gemini)
+            Consulta técnica Gemini
           </button>
           <button class="tab" [class.active]="activeTab() === 'autocad'" (click)="activeTab.set('autocad')">
-            Cómo pegar en AutoCAD
+            Incorporación en AutoCAD
           </button>
-        </div>
+        </nav>
 
-        @switch (activeTab()) {
-          @case ('rooms') {
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Estancia</th><th>Sup.</th><th>Activo</th><th>%</th>
-                    <th>Despiece</th><th>Vías</th><th>Calor (W)</th><th>Frío (W)</th><th>Notas</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (r of data.rooms; track r.room_id) {
-                    <tr [class.dimmed]="!r.included">
-                      <td>
-                        <strong>{{ r.room_name }}</strong>
-                        @if (r.is_bathroom) {
-                          <span class="pill bath">Baño</span>
-                        }
-                      </td>
-                      <td>{{ r.room_area_m2.toFixed(2) }} m²</td>
-                      <td>{{ r.active_area_m2.toFixed(2) }} m²</td>
-                      <td>
-                        <span
-                          class="pill"
-                          [class.ok]="r.included && r.active_ratio_pct >= 55"
-                          [class.warning]="r.included && r.active_ratio_pct < 55"
-                        >
-                          {{ r.active_ratio_pct.toFixed(1) }} %
-                        </span>
-                      </td>
-                      <td>{{ formatPanels(r.panel_counts_by_type) }}</td>
-                      <td>{{ r.circuit_numbers.length ? 'V' + r.circuit_numbers.join(', V') : '—' }}</td>
-                      <td>
-                        {{ r.heating_power_w.toFixed(0) }}
-                        <small class="muted">/ {{ r.estimated_heating_load_w.toFixed(0) }}</small>
-                      </td>
-                      <td>
-                        {{ r.cooling_power_w.toFixed(0) }}
-                        <small class="muted">/ {{ r.estimated_cooling_load_w.toFixed(0) }}</small>
-                      </td>
-                      <td class="notes-cell">{{ r.notes.join(' · ') || 'OK' }}</td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
-
-          @case ('circuits') {
-            <div class="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Vía</th><th>Estancia</th><th>Paneles</th>
-                    <th>Sup. activa</th><th>Caudal diseño</th><th>Δp panel (Pa)</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (c of data.circuits; track c.circuit_number) {
+        <div class="tab-body">
+          @switch (activeTab()) {
+            @case ('rooms') {
+              <div class="table-wrap">
+                <table>
+                  <thead>
                     <tr>
-                      <td><strong>V{{ c.circuit_number }}</strong></td>
-                      <td>{{ c.room_name }}</td>
-                      <td>{{ c.panel_count }}</td>
-                      <td>{{ c.active_area_m2.toFixed(2) }} m²</td>
-                      <td>{{ c.design_flow_l_min.toFixed(1) }} l/min</td>
-                      <td>{{ c.pressure_drop_pa.toFixed(1) }} Pa</td>
+                      <th>Estancia</th>
+                      <th>Superficie</th>
+                      <th>Activo</th>
+                      <th>Cobertura</th>
+                      <th>Despiece</th>
+                      <th>Vías</th>
+                      <th>Calor (W)</th>
+                      <th>Frío (W)</th>
+                      <th>Observaciones</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          }
+                  </thead>
+                  <tbody>
+                    @for (r of data.rooms; track r.room_id) {
+                      <tr [class.dimmed]="!r.included">
+                        <td>
+                          <strong>{{ r.room_name }}</strong>
+                          @if (r.is_bathroom) {
+                            <span class="room-tag">baño</span>
+                          }
+                        </td>
+                        <td>{{ r.room_area_m2.toFixed(2) }} m²</td>
+                        <td>{{ r.active_area_m2.toFixed(2) }} m²</td>
+                        <td>
+                          <span
+                            class="status-cell"
+                            [class.ok]="r.included && r.active_ratio_pct >= 55"
+                            [class.warning]="r.included && r.active_ratio_pct < 55"
+                            [class.neutral]="!r.included"
+                          >
+                            {{ r.active_ratio_pct.toFixed(1) }} %
+                          </span>
+                        </td>
+                        <td>{{ formatPanels(r.panel_counts_by_type) }}</td>
+                        <td>{{ r.circuit_numbers.length ? 'V' + r.circuit_numbers.join(', V') : 'Sin vía' }}</td>
+                        <td>
+                          {{ r.heating_power_w.toFixed(0) }}
+                          <span class="muted">/ {{ r.estimated_heating_load_w.toFixed(0) }}</span>
+                        </td>
+                        <td>
+                          {{ r.cooling_power_w.toFixed(0) }}
+                          <span class="muted">/ {{ r.estimated_cooling_load_w.toFixed(0) }}</span>
+                        </td>
+                        <td class="notes-cell">{{ r.notes.join(' · ') || 'Correcto' }}</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
 
-          @case ('normative') {
-            @for (nc of data.normative_checks; track nc.code) {
-              <div class="norm-card">
-                <div class="head">
-                  <strong>{{ nc.title }}</strong>
-                  <span class="pill" [class]="nc.status">{{ nc.status.toUpperCase() }}</span>
+            @case ('circuits') {
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Vía</th>
+                      <th>Estancia</th>
+                      <th>Paneles</th>
+                      <th>Superficie activa</th>
+                      <th>Caudal diseño</th>
+                      <th>Pérdida de carga panel</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (c of data.circuits; track c.circuit_number) {
+                      <tr>
+                        <td><strong>V{{ c.circuit_number }}</strong></td>
+                        <td>{{ c.room_name }}</td>
+                        <td>{{ c.panel_count }}</td>
+                        <td>{{ c.active_area_m2.toFixed(2) }} m²</td>
+                        <td>{{ c.design_flow_l_min.toFixed(1) }} l/min</td>
+                        <td>{{ c.pressure_drop_pa.toFixed(1) }} Pa</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            @case ('normative') {
+              <div class="norm-list">
+                @for (nc of data.normative_checks; track nc.code) {
+                  <article class="norm-row">
+                    <div class="norm-main">
+                      <h3>{{ nc.title }}</h3>
+                      <div class="norm-ref">{{ nc.reference }}</div>
+                      <p>{{ nc.detail }}</p>
+                    </div>
+                    <span class="status-cell" [class]="nc.status">
+                      {{ statusLabel(nc.status) }}
+                    </span>
+                  </article>
+                }
+              </div>
+            }
+
+            @case ('assistant') {
+              <div class="assistant-wrap">
+                <p class="prose">
+                  Pregunta sobre déficits, equilibrado hidráulico o requisitos del RITE sobre este plano.
+                  El motor CAD funciona con 0 tokens y cada consulta está acotada a 0,05 € por petición y 0,30 € por plano.
+                </p>
+                <div class="row ask-bar">
+                  <input
+                    type="text"
+                    [(ngModel)]="question"
+                    placeholder="Ejemplo: Qué estancias tienen déficit de frío y cómo evitar condensaciones"
+                    (keyup.enter)="submitQuestion()"
+                  />
+                  <button
+                    class="btn primary"
+                    type="button"
+                    [disabled]="asking() || !question.trim()"
+                    (click)="submitQuestion()"
+                  >
+                    {{ asking() ? 'Consultando...' : 'Consultar' }}
+                  </button>
                 </div>
-                <div class="ref">{{ nc.reference }}</div>
-                <p>{{ nc.detail }}</p>
+                @if (assistantAnswer(); as ans) {
+                  <div class="answer-sheet">
+                    <p class="answer-text">{{ ans.answer }}</p>
+                    <div class="answer-meta num">
+                      Modelo: {{ ans.model }} · Tokens: {{ ans.totalTokens }} ({{ ans.promptTokens }} entrada, {{ ans.completionTokens }} salida) · Coste petición: {{ ans.requestCostEur.toFixed(6) }} € · Acumulado plano: {{ ans.planSpentEur.toFixed(6) }} € de {{ ans.planBudgetLimitEur.toFixed(2) }} €
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+
+            @case ('autocad') {
+              <div class="prose">
+                <p>
+                  El archivo original nunca se modifica. El DXF exportado contiene únicamente las capas
+                  <code>DUCTIA_*</code> en las coordenadas y unidades exactas del plano base:
+                </p>
+                <ol>
+                  <li>Abre el archivo <code>DUCTIA_*.dxf</code> en AutoCAD o AutoCAD LT.</li>
+                  <li>Ejecuta <code>_COPYBASE</code> con punto base <code>0,0</code> y selecciona toda la geometría.</li>
+                  <li>En el plano original de arquitectura, ejecuta <code>_PASTECLIP</code> en <code>0,0</code> o enlázalo con <code>_XREF</code>.</li>
+                  <li>Comprueba la capa <code>DUCTIA_REVISION</code> y las franjas <code>DUCTIA_CONNECTIONS</code> antes de emitir el plano de obra.</li>
+                </ol>
               </div>
             }
           }
-
-          @case ('assistant') {
-            <p class="assistant-intro">
-              Consulta tu plano con <strong>Spring AI + Google Gemini</strong> protegido por
-              <strong>3-Tier FinOps Caps</strong> (0,05 €/petición · 0,30 €/plano) y defensa contra
-              <em>prompt injection</em>.
-            </p>
-            <div class="row" style="margin-bottom: 10px;">
-              <input
-                type="text"
-                [(ngModel)]="question"
-                placeholder="Ej: ¿Qué estancias tienen déficit de frío y qué exige el RITE sobre punto de rocío?"
-                (keyup.enter)="submitQuestion()"
-              />
-              <button
-                class="btn primary"
-                type="button"
-                [disabled]="asking() || !question.trim()"
-                (click)="submitQuestion()"
-              >
-                {{ asking() ? 'Consultando...' : 'Preguntar a Gemini' }}
-              </button>
-            </div>
-            <div class="norm-card answer-box">
-              @if (assistantAnswer(); as ans) {
-                <div class="answer-text">{{ ans.answer }}</div>
-                <div class="answer-meta">
-                  Modelo: <code>{{ ans.model }}</code> ·
-                  Tokens: <strong>{{ ans.totalTokens }}</strong> ({{ ans.promptTokens }} in / {{ ans.completionTokens }} out) ·
-                  Petición: {{ ans.requestCostEur.toFixed(6) }} € ·
-                  Plano: {{ ans.planSpentEur.toFixed(6) }} € / {{ ans.planBudgetLimitEur.toFixed(2) }} €
-                </div>
-              } @else {
-                <span class="muted">
-                  El cálculo CAD y RITE consume 0 tokens. Haz una pregunta arriba cuando quieras consultar al asistente.
-                </span>
-              }
-            </div>
-          }
-
-          @case ('autocad') {
-            <div class="autocad-guide">
-              <p>
-                <strong>El archivo original nunca se modifica.</strong> El DXF descargado contiene solo las capas
-                <code>DUCTIA_*</code> en las mismas coordenadas y unidades del plano original:
-              </p>
-              <ol>
-                <li>Abre el archivo descargado (<code>DUCTIA_*.dxf</code>) en AutoCAD / AutoCAD LT.</li>
-                <li>Ejecuta <code>_COPYBASE</code>, punto base <code>0,0</code> y selecciona todo.</li>
-                <li>En tu plano original, ejecuta <code>_PASTECLIP</code> en <code>0,0</code> (o enlázalo como <code>_XREF</code>).</li>
-                <li>Revisa la capa magenta <code>DUCTIA_REVISION</code> y las franjas amarillas <code>DUCTIA_CONNECTIONS</code>.</li>
-              </ol>
-            </div>
-          }
-        }
-      </div>
+        </div>
+      </section>
     }
   `,
   styles: `
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-      gap: 10px;
-      margin-bottom: 16px;
+    .results-sheet {
+      background: var(--surface);
+      flex: 1;
     }
-    .kpi {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 14px;
-      .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-      .value { font-size: 20px; font-weight: 700; margin-top: 2px; }
-      .value.accent { color: var(--accent); }
-      .value.heat { color: #fb923c; }
-      .value.ok { color: var(--ok); }
-      .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      margin: 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .metric {
+      padding: 16px 20px;
+      border-right: 1px solid var(--border);
+      &:last-child { border-right: none; }
+      dt {
+        font-size: var(--text-sm);
+        font-weight: 500;
+        color: var(--ink-secondary);
+        margin-bottom: 4px;
+      }
+      dd {
+        margin: 0;
+        font-size: 1.375rem;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+        &.accent { color: var(--accent); }
+      }
+      .sub {
+        display: block;
+        margin-top: 2px;
+        font-size: var(--text-sm);
+        color: var(--ink-muted);
+      }
     }
     .tabs {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       flex-wrap: wrap;
+      padding: 0 16px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 12px;
+      background: var(--surface-subtle);
     }
     .tab {
-      padding: 8px 12px;
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--muted);
-      cursor: pointer;
+      height: 44px;
+      padding: 0 14px;
       border: none;
       border-bottom: 2px solid transparent;
       background: none;
-      &.active { color: var(--accent); border-bottom-color: var(--accent); }
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: color 160ms var(--ease-out), border-color 160ms var(--ease-out);
+      &:hover { color: var(--ink); }
+      &.active {
+        color: var(--accent);
+        font-weight: 600;
+        border-bottom-color: var(--accent);
+      }
     }
+    .tab-body { padding: 18px 20px 28px; }
     .table-wrap { overflow-x: auto; }
-    .dimmed { opacity: 0.45; }
-    .muted { color: #64748b; }
-    .notes-cell { font-size: 11.5px; color: #cbd5e1; }
-    .norm-card {
-      padding: 10px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #0b1324;
-      margin-bottom: 8px;
-      .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
-      .ref { font-size: 11px; color: var(--accent); font-family: ui-monospace, monospace; }
-      p { margin: 4px 0 0; font-size: 12.5px; color: #cbd5e1; }
+    .dimmed { opacity: 0.48; }
+    .muted { color: var(--ink-muted); }
+    .room-tag { margin-left: 6px; font-size: var(--text-sm); color: var(--ink-muted); font-style: italic; }
+    .notes-cell { font-size: var(--text-sm); color: var(--ink-secondary); max-width: 34ch; }
+    .norm-list { display: flex; flex-direction: column; }
+    .norm-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+      &:first-child { padding-top: 0; }
+      &:last-child { border-bottom: none; }
+      h3 { margin: 0 0 2px; font-size: var(--text-body); font-weight: 600; color: var(--ink); }
+      .norm-ref { font-size: var(--text-sm); font-weight: 600; color: var(--accent); margin-bottom: 4px; }
+      p { margin: 0; font-size: var(--text-body); color: var(--ink-secondary); max-width: 65ch; }
     }
-    .assistant-intro { font-size: 12.5px; color: var(--muted); margin-top: 0; }
-    .answer-box { min-height: 76px; }
-    .answer-text { white-space: pre-wrap; font-size: 13px; color: #e2e8f0; }
-    .answer-meta { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--muted); }
-    .autocad-guide { font-size: 13px; color: #cbd5e1; }
+    .assistant-wrap { max-width: 72ch; }
+    .prose {
+      max-width: 65ch;
+      font-size: var(--text-body);
+      color: var(--ink-secondary);
+      p { margin: 0 0 12px; }
+      ol { margin: 0; padding-left: 20px; }
+      li + li { margin-top: 6px; }
+    }
+    .ask-bar { margin-bottom: 14px; }
+    .answer-sheet {
+      border-left: 3px solid var(--accent);
+      background: var(--surface-subtle);
+      padding: 14px 16px;
+      border-radius: 0 var(--radius) var(--radius) 0;
+    }
+    .answer-text { margin: 0; white-space: pre-wrap; color: var(--ink); font-size: var(--text-body); }
+    .answer-meta {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
   `,
 })
 export class ResultsPanelComponent {
@@ -280,7 +338,13 @@ export class ResultsPanelComponent {
 
   formatPanels(counts: Record<string, number>): string {
     const entries = Object.entries(counts);
-    return entries.length ? entries.map(([k, v]) => `${v}×${k}`).join(', ') : '—';
+    return entries.length ? entries.map(([k, v]) => `${v}×${k}`).join(', ') : 'Sin paneles';
+  }
+
+  statusLabel(status: 'ok' | 'warning' | 'alert'): string {
+    if (status === 'ok') return 'Conforme';
+    if (status === 'warning') return 'Revisar';
+    return 'Alerta';
   }
 
   submitQuestion(): void {

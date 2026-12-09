@@ -9,15 +9,15 @@ import {
   PlanInspectResponse,
 } from '../../../../core/models/plan.models';
 
-// NOTE(learning-es): Panel lateral izquierdo (Pasos 1 y 2): subida drag-and-drop de .dxf,
-// confirmación de escala/capas, selección de estancias y formulario de Project Facts.
+// NOTE(learning-es): Inspector lateral acoplado sin tarjetas anidadas: agrupa secciones con
+// separadores de 1px y tipografía limpia en formato oración (sentence case).
 @Component({
   selector: 'app-project-sidebar',
   standalone: true,
   imports: [FormsModule],
   template: `
-    <div class="card">
-      <h2>1. Subir plano CAD (.dxf)</h2>
+    <section class="panel-block">
+      <h2>Plano fuente</h2>
       <div
         class="dropzone"
         [class.drag]="dragOver()"
@@ -26,8 +26,8 @@ import {
         (dragleave)="dragOver.set(false)"
         (drop)="onDrop($event)"
       >
-        <strong>Arrastra tu archivo .dxf aquí</strong>
-        <p>o haz clic para seleccionar (máx. 25 MB · original intocable)</p>
+        <strong>Arrastra un archivo DXF</strong>
+        <p>o haz clic para seleccionarlo (máximo 25 MB)</p>
         <input
           #fileInput
           type="file"
@@ -36,46 +36,52 @@ import {
           (change)="onFilePicked($event)"
         />
       </div>
-      <div class="row" style="margin-top: 10px;">
-        <button
-          class="btn full"
-          type="button"
-          [disabled]="loading()"
-          (click)="loadSample.emit()"
-        >
-          Probar con plano de ejemplo
-        </button>
-      </div>
+
+      <button
+        class="link-action"
+        type="button"
+        [disabled]="loading()"
+        (click)="loadSample.emit()"
+      >
+        Cargar plano de ejemplo
+      </button>
+
       @if (inspect(); as data) {
-        <div class="meta-line">
-          <strong>{{ data.source_name }}</strong> · {{ data.dxf_version }} ·
-          {{ data.total_entities }} entidades · {{ data.room_count }} estancias
-          ({{ data.total_area_m2 }} m²)
-          @if (data.is_utm_georeferenced) {
-            · <span class="utm-tag">UTM</span>
-          }
-        </div>
+        <dl class="file-summary num">
+          <div>
+            <dt>Archivo</dt>
+            <dd [title]="data.source_name">{{ data.source_name }}</dd>
+          </div>
+          <div>
+            <dt>Lectura</dt>
+            <dd>{{ data.room_count }} estancias ({{ data.total_area_m2 }} m²)</dd>
+          </div>
+          <div>
+            <dt>Formato</dt>
+            <dd>{{ data.dxf_version }} ({{ data.total_entities }} entidades{{ data.is_utm_georeferenced ? ', UTM' : '' }})</dd>
+          </div>
+        </dl>
       }
-    </div>
+    </section>
 
     @if (inspect(); as data) {
-      <div class="card">
-        <h2>
-          <span>2. Capas, escala y Project Facts</span>
+      <section class="panel-block">
+        <div class="section-head">
+          <h2>Datos del proyecto</h2>
           @if (stale()) {
-            <span class="pill warning">Desactualizado</span>
+            <span class="stale-note">Cambios sin recalcular</span>
           }
-        </h2>
+        </div>
 
         @if (data.warnings.length > 0) {
-          <div class="warnings">
+          <ul class="notice-list">
             @for (w of data.warnings; track w) {
-              <div class="warn-box">⚠ {{ w }}</div>
+              <li>{{ w }}</li>
             }
-          </div>
+          </ul>
         }
 
-        <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="grid-2 field-group">
           <label class="field">
             Unidades reales
             <select [(ngModel)]="units" (ngModelChange)="notifyChange()">
@@ -87,25 +93,25 @@ import {
           <label class="field">
             Zona climática CTE
             <select [(ngModel)]="climateZone" (ngModelChange)="notifyChange()">
-              <option value="A">Zona A (sur / Canarias)</option>
-              <option value="B">Zona B (litoral med.)</option>
-              <option value="C">Zona C (BCN / Valencia)</option>
-              <option value="D">Zona D (Madrid / interior)</option>
-              <option value="E">Zona E (meseta / montaña)</option>
+              <option value="A">Zona A (sur y Canarias)</option>
+              <option value="B">Zona B (litoral)</option>
+              <option value="C">Zona C (Barcelona, Valencia)</option>
+              <option value="D">Zona D (Madrid, interior)</option>
+              <option value="E">Zona E (meseta norte)</option>
             </select>
           </label>
         </div>
 
-        <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="grid-2 field-group">
           <label class="field">
-            Agua inv. ida/ret (°C)
+            Agua invierno (°C)
             <div class="row">
               <input type="number" step="0.5" [(ngModel)]="winterSupplyC" (ngModelChange)="notifyChange()" />
               <input type="number" step="0.5" [(ngModel)]="winterReturnC" (ngModelChange)="notifyChange()" />
             </div>
           </label>
           <label class="field">
-            Agua ver. ida/ret (°C)
+            Agua verano (°C)
             <div class="row">
               <input type="number" step="0.5" [(ngModel)]="summerSupplyC" (ngModelChange)="notifyChange()" />
               <input type="number" step="0.5" [(ngModel)]="summerReturnC" (ngModelChange)="notifyChange()" />
@@ -113,7 +119,7 @@ import {
           </label>
         </div>
 
-        <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="grid-2 field-group">
           <label class="field">
             Ambiente inv / ver (°C)
             <div class="row">
@@ -127,7 +133,7 @@ import {
           </label>
         </div>
 
-        <div class="grid-2" style="margin-bottom: 10px;">
+        <div class="grid-2 field-group">
           <label class="field">
             Franja conexión (m)
             <input type="number" min="0.15" max="0.30" step="0.01" [(ngModel)]="connectionGapM" (ngModelChange)="notifyChange()" />
@@ -138,24 +144,28 @@ import {
           </label>
         </div>
 
-        <label class="check-row">
-          <input type="checkbox" [(ngModel)]="use600ForBathrooms" (ngModelChange)="notifyChange()" />
-          Paneles 600×600 aluminio en baños/aseos
-        </label>
-        <label class="check-row">
-          <input type="checkbox" [(ngModel)]="bathroomsHeatingOnly" (ngModelChange)="notifyChange()" />
-          Baños/aseos solo calefacción (criterio RKS)
-        </label>
+        <div class="checks">
+          <label class="check-row">
+            <input type="checkbox" [(ngModel)]="use600ForBathrooms" (ngModelChange)="notifyChange()" />
+            Panel 600×600 de aluminio en baños
+          </label>
+          <label class="check-row">
+            <input type="checkbox" [(ngModel)]="bathroomsHeatingOnly" (ngModelChange)="notifyChange()" />
+            Baños y aseos solo en calefacción
+          </label>
+        </div>
+      </section>
 
-        <details style="margin: 10px 0;">
-          <summary class="details-summary">
-            Confirmar mapeo de capas ({{ data.layers.length }})
+      <section class="panel-block">
+        <details>
+          <summary class="accordion-head">
+            Relación de capas ({{ data.layers.length }})
           </summary>
-          <div class="scroll-box" style="margin-top: 6px;">
+          <div class="list-box">
             @for (layer of data.layers; track layer.name) {
-              <div class="item-row">
+              <div class="list-row">
                 <span class="truncate" [title]="layer.entity_types.join(', ')">
-                  {{ layer.name }} <small>({{ layer.entity_count }})</small>
+                  {{ layer.name }} <span class="count num">({{ layer.entity_count }})</span>
                 </span>
                 <select
                   class="role-select"
@@ -170,94 +180,179 @@ import {
             }
           </div>
         </details>
+      </section>
 
-        <div style="margin: 10px 0 12px;">
-          <div class="sub-label">Estancias a climatizar ({{ data.rooms.length }})</div>
-          <div class="scroll-box">
-            @for (room of data.rooms; track room.id) {
-              <label class="item-row clickable">
-                <span>
-                  <input
-                    type="checkbox"
-                    [checked]="includedRooms[room.id]"
-                    (change)="toggleRoom(room.id, $event)"
-                  />
-                  {{ room.name }}
-                  @if (room.is_bathroom) {
-                    <span class="pill bath">Baño</span>
-                  }
-                </span>
-                <span class="muted">{{ room.area_m2.toFixed(2) }} m²</span>
-              </label>
-            } @empty {
-              <div class="empty-msg">
-                No se detectaron estancias todavía. Revisa el mapeo de capas y pulsa Calcular.
-              </div>
-            }
-          </div>
+      <section class="panel-block">
+        <h2>Estancias a climatizar ({{ data.rooms.length }})</h2>
+        <div class="list-box">
+          @for (room of data.rooms; track room.id) {
+            <label class="list-row clickable">
+              <span class="room-label">
+                <input
+                  type="checkbox"
+                  [checked]="includedRooms[room.id]"
+                  (change)="toggleRoom(room.id, $event)"
+                />
+                <span>{{ room.name }}</span>
+                @if (room.is_bathroom) {
+                  <span class="kind-note">baño</span>
+                }
+              </span>
+              <span class="num muted">{{ room.area_m2.toFixed(2) }} m²</span>
+            </label>
+          } @empty {
+            <p class="empty-note">Sin estancias detectadas. Revisa la relación de capas y recalcula.</p>
+          }
         </div>
 
         <button
           class="btn full"
+          style="margin-top: 14px;"
           [class.primary]="!stale()"
-          [class.warn]="stale()"
+          [class.stale]="stale()"
           type="button"
           [disabled]="loading()"
           (click)="emitDesign()"
         >
           {{
             loading()
-              ? 'Calculando...'
+              ? 'Calculando distribución...'
               : stale()
-                ? 'Parámetros cambiados — Recalcular'
-                : 'Calcular techo radiante (RITE / CTE)'
+                ? 'Recalcular techo radiante'
+                : 'Calcular techo radiante'
           }}
         </button>
-      </div>
+      </section>
     }
   `,
   styles: `
+    .panel-block {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      &:first-child { padding-top: 0; }
+      &:last-child { border-bottom: none; padding-bottom: 0; }
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: var(--text-heading);
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      h2 { margin: 0; }
+    }
+    .stale-note {
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--warn);
+    }
     .dropzone {
-      border: 1.5px dashed #334155;
+      border: 1.5px dashed var(--border-strong);
       border-radius: var(--radius);
-      padding: 18px 12px;
+      padding: 16px 12px;
       text-align: center;
-      background: #0b1324;
+      background: var(--surface-subtle);
       cursor: pointer;
-      transition: border-color 0.15s, background 0.15s;
-      &:hover, &.drag { border-color: var(--accent); background: #10203a; }
-      p { margin: 5px 0 0; font-size: 12px; color: var(--muted); }
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out);
+
+      &:hover, &.drag {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      strong { display: block; font-size: var(--text-body); color: var(--ink); }
+      p { margin: 4px 0 0; font-size: var(--text-sm); color: var(--ink-secondary); }
     }
-    .meta-line {
+    .link-action {
       margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
+      padding: 0;
+      border: none;
+      background: none;
+      color: var(--accent);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 600;
+      cursor: pointer;
+      &:hover:not(:disabled) { text-decoration: underline; }
+      &:disabled { opacity: 0.45; cursor: not-allowed; }
     }
-    .utm-tag { color: var(--accent); font-weight: 600; }
-    .warnings { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-    .warn-box {
-      font-size: 11.5px; padding: 7px 9px; border-radius: 7px;
-      background: #1c1917; border: 1px solid #854d0e; color: #fde68a;
+    .file-summary {
+      margin: 12px 0 0;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: var(--text-sm);
+      div { display: flex; justify-content: space-between; gap: 10px; }
+      dt { color: var(--ink-muted); }
+      dd { margin: 0; color: var(--ink); font-weight: 500; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
+    .notice-list {
+      margin: 0 0 12px;
+      padding: 10px 12px 10px 26px;
+      background: var(--warn-bg);
+      border-left: 3px solid var(--warn);
+      border-radius: 4px;
+      font-size: var(--text-sm);
+      color: #78350f;
+      li + li { margin-top: 4px; }
+    }
+    .field-group { margin-bottom: 10px; }
+    .checks { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
     .check-row {
-      display: flex; align-items: center; gap: 8px;
-      font-size: 12.5px; margin: 5px 0; cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: var(--text-sm);
+      color: var(--ink);
+      cursor: pointer;
     }
-    .details-summary {
-      cursor: pointer; font-size: 12.5px; color: var(--accent); font-weight: 600;
+    .accordion-head {
+      cursor: pointer;
+      font-size: var(--text-body);
+      font-weight: 600;
+      color: var(--ink);
+      user-select: none;
     }
-    .sub-label { font-size: 12px; color: var(--muted); margin-bottom: 5px; }
-    .item-row {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-      padding: 5px 6px; border-bottom: 1px solid #162033; font-size: 12px;
+    .list-box {
+      margin-top: 8px;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface-subtle);
+    }
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
       &:last-child { border-bottom: none; }
       &.clickable { cursor: pointer; }
-      small { color: #64748b; }
+    }
+    .room-label {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .kind-note {
+      color: var(--ink-muted);
+      font-style: italic;
     }
     .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .role-select { width: 122px; padding: 3px 5px; font-size: 11.5px; }
-    .muted { color: var(--muted); white-space: nowrap; }
-    .empty-msg { padding: 8px; font-size: 12px; color: var(--muted); }
+    .count, .muted { color: var(--ink-muted); }
+    .role-select { width: 122px; height: 28px; padding: 0 6px; }
+    .empty-note { margin: 0; padding: 10px; font-size: var(--text-sm); color: var(--ink-muted); }
   `,
 })
 export class ProjectSidebarComponent {

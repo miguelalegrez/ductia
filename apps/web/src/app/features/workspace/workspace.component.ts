@@ -11,17 +11,16 @@ import { ProjectSidebarComponent } from './components/project-sidebar/project-si
 import { ResultsPanelComponent } from './components/results-panel/results-panel.component';
 
 // NOTE(learning-es): Orquestador del espacio de trabajo CAD con Angular Signals.
-// Mantiene el estado reactivo (plano cargado, diseño calculado, estado "Desactualizado",
-// SVG actual y respuestas de Gemini) coordinando los tres componentes modulares.
+// Layout de mesa de dibujo (inspector acoplado a la izquierda + lámina SVG a sangre a la derecha).
 @Component({
   selector: 'app-workspace',
   standalone: true,
   imports: [ProjectSidebarComponent, CadViewerComponent, ResultsPanelComponent],
   template: `
-    <main class="workspace-grid" [class.sidebar-collapsed]="sidebarCollapsed()">
-      <section class="sidebar-col">
+    <main class="workbench" [class.sidebar-collapsed]="sidebarCollapsed()">
+      <aside class="inspector">
         @if (error()) {
-          <div class="error-box">{{ error() }}</div>
+          <div class="error-banner" role="alert">{{ error() }}</div>
         }
         <app-project-sidebar
           [inspect]="inspect()"
@@ -32,9 +31,9 @@ import { ResultsPanelComponent } from './components/results-panel/results-panel.
           (paramsChanged)="onParamsChanged()"
           (calculateDesign)="onCalculate($event)"
         />
-      </section>
+      </aside>
 
-      <section class="canvas-col">
+      <section class="studio-stage">
         <app-cad-viewer
           [svgMarkup]="svgMarkup()"
           [exportUrl]="exportUrl()"
@@ -52,32 +51,45 @@ import { ResultsPanelComponent } from './components/results-panel/results-panel.
     </main>
   `,
   styles: `
-    .workspace-grid {
-      max-width: 100%;
-      margin: 0 auto;
-      padding: 14px 18px 40px;
+    .workbench {
       display: grid;
       grid-template-columns: 340px 1fr;
-      gap: 16px;
-      align-items: start;
-      transition: grid-template-columns 0.18s ease;
+      min-height: calc(100vh - 108px);
+      background: var(--bg-page);
 
       &.sidebar-collapsed {
         grid-template-columns: 1fr;
-        .sidebar-col { display: none; }
+        .inspector { display: none; }
       }
     }
-    @media (max-width: 1080px) {
-      .workspace-grid { grid-template-columns: 1fr; }
+    .inspector {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 18px;
+      overflow-y: auto;
     }
-    .error-box {
-      font-size: 12.5px;
+    .studio-stage {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .error-banner {
+      font-size: var(--text-sm);
       padding: 10px 12px;
-      border-radius: 8px;
-      margin-bottom: 12px;
-      background: #2b0f14;
-      border: 1px solid var(--alert);
-      color: #fecaca;
+      margin-bottom: 14px;
+      border-radius: var(--radius);
+      background: var(--alert-bg);
+      border: 1px solid #fecaca;
+      color: var(--alert);
+    }
+    @media (max-width: 980px) {
+      .workbench {
+        grid-template-columns: 1fr;
+      }
+      .inspector {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
     }
   `,
 })
@@ -105,7 +117,7 @@ export class WorkspaceComponent {
     this.loading.set(true);
     this.api.uploadDxf(file).subscribe({
       next: (data) => this.handleInspectSuccess(data),
-      error: (err) => this.handleError(err, 'Error al subir el archivo DXF'),
+      error: (err) => this.handleError(err, 'No se pudo leer el archivo DXF'),
     });
   }
 
@@ -114,7 +126,7 @@ export class WorkspaceComponent {
     this.loading.set(true);
     this.api.loadSample().subscribe({
       next: (data) => this.handleInspectSuccess(data),
-      error: (err) => this.handleError(err, 'Error al cargar el plano de ejemplo'),
+      error: (err) => this.handleError(err, 'No se pudo cargar el plano de ejemplo'),
     });
   }
 

@@ -1,48 +1,61 @@
+/* Architectural Studio Design System — Ductia
+ * Inspired by Spanish drafting studios, AutoCAD paper space, and hairline technical sheets.
+ * Strict typography discipline: 1 neo-grotesk family (Plus Jakarta Sans) + tabular-nums,
+ * 3 body scale steps (--text-heading, --text-body, --text-sm >= 13px), sentence case,
+ * explicit transitions, and prefers-reduced-motion support.
+ */
 :root {
-  --bg: #070d19;
-  --panel: #0f172a;
-  --panel-2: #162033;
-  --border: #24324a;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --accent: #38bdf8;
-  --accent-2: #0ea5e9;
-  --ok: #22c55e;
-  --warn: #f59e0b;
-  --alert: #ef4444;
-  --rev: #e879f9;
-  --radius: 10px;
+  --bg-page: #f3f5f8;
+  --surface: #ffffff;
+  --surface-subtle: #f8fafc;
+  --surface-canvas: #fafbfd;
+  --border: #d8dfe8;
+  --border-strong: #bcc7d6;
+
+  --ink: #111827;
+  --ink-secondary: #475569;
+  --ink-muted: #5b6778;
+
+  --accent: #1b4dff;
+  --accent-hover: #143cd1;
+  --accent-soft: #eef3ff;
+
+  --ok: #15803d;
+  --ok-bg: #ecfdf3;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --alert: #b91c1c;
+  --alert-bg: #fef2f2;
+
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --text-heading: 1.0625rem; /* 17px */
+  --text-body: 0.875rem;     /* 14px */
+  --text-sm: 0.8125rem;      /* 13px — never < 13px above the fold */
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --radius: 6px;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
+html,
 body {
   margin: 0;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  line-height: 1.45;
+  padding: 0;
+  background: var(--bg-page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
-.card {
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  padding: 16px;
-  margin-bottom: 16px;
-}
-
-.card h2 {
-  margin: 0 0 12px;
-  font-size: 13.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--accent);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 .btn {
@@ -50,54 +63,58 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 13px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--panel-2);
-  color: var(--text);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   cursor: pointer;
   text-decoration: none;
-  transition: all 0.15s;
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), color 160ms var(--ease-out);
 
   &:hover:not(:disabled) {
-    border-color: var(--accent);
+    background: var(--surface-subtle);
+    border-color: var(--ink);
   }
   &:disabled {
     opacity: 0.45;
     cursor: not-allowed;
   }
   &.primary {
-    background: var(--accent-2);
+    background: var(--accent);
     border-color: var(--accent);
-    color: #04111d;
+    color: #ffffff;
     &:hover:not(:disabled) {
-      background: var(--accent);
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
     }
   }
-  &.warn {
-    background: #78350f;
+  &.stale {
+    background: var(--warn);
     border-color: var(--warn);
-    color: #fef3c7;
+    color: #ffffff;
   }
   &.full {
     width: 100%;
   }
 }
 
-.pill {
-  font-size: 10.5px;
-  padding: 2px 7px;
-  border-radius: 999px;
+.status-cell {
+  display: inline-block;
+  font-size: var(--text-sm);
   font-weight: 600;
-  background: #1e293b;
-  color: var(--muted);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-variant-numeric: tabular-nums;
 
-  &.bath { background: #3b0764; color: #e9d5ff; }
-  &.ok { background: #14532d; color: #86efac; }
-  &.warning { background: #78350f; color: #fde68a; }
-  &.alert { background: #7f1d1d; color: #fecaca; }
+  &.ok { background: var(--ok-bg); color: var(--ok); }
+  &.warning { background: var(--warn-bg); color: var(--warn); }
+  &.alert { background: var(--alert-bg); color: var(--alert); }
+  &.neutral { background: var(--bg-page); color: var(--ink-secondary); }
 }
 
 .row {
@@ -110,56 +127,70 @@ body {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  align-items: end;
 }
 
 label.field {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
-  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 input[type="number"],
 input[type="text"],
 select {
-  background: #0b1324;
-  color: var(--text);
+  height: 34px;
+  background: var(--surface);
+  color: var(--ink);
   border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 6px 8px;
-  font-size: 12.5px;
+  border-radius: var(--radius);
+  padding: 0 9px;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
   width: 100%;
-}
+  transition: border-color 160ms var(--ease-out);
 
-.scroll-box {
-  max-height: 190px;
-  overflow-y: auto;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: #0b1324;
-  padding: 6px;
+  &:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
 }
 
 table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12.5px;
+  font-size: var(--text-body);
+  font-variant-numeric: tabular-nums;
 }
 
-th, td {
+th,
+td {
   text-align: left;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-bottom: 1px solid var(--border);
+  vertical-align: middle;
 }
 
 th {
-  color: var(--muted);
+  color: var(--ink-secondary);
   font-weight: 600;
-  font-size: 11px;
-  text-transform: uppercase;
+  font-size: var(--text-sm);
+  background: var(--surface-subtle);
 }
 
-tr:hover td {
-  background: #131f34;
+tbody tr:hover td {
+  background: var(--surface-subtle);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
