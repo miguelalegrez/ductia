@@ -179,3 +179,66 @@ export interface AssistantAnswer {
   planSpentEur: number;
   planBudgetLimitEur: number;
 }
+
+export interface EquipmentSpec {
+  id: string;
+  category: string;
+  manufacturer: string;
+  series: string;
+  model: string;
+  code: string;
+  coolingKw: number;
+  heatingKw: number;
+  dehumidificationL24h: number;
+  tankVolumeL: number;
+  airflowM3h: number;
+  waterFlowLh: number;
+  pressureDropKpa: number;
+  maxHeadM: number;
+  refrigerant: string;
+  dimensionsMm: string;
+  connectionSize: string;
+  noiseDbA: string;
+  datasheetRef: string;
+  highlights: string[];
+}
+
+export interface EquipmentRecommendation {
+  category: string;
+  categoryLabel: string;
+  roleTitle: string;
+  quantity: number;
+  primary: EquipmentSpec;
+  alternative: EquipmentSpec | null;
+  sizingBasis: string;
+  normativeRef: string;
+  status: 'ok' | 'warning' | 'alert';
+  notes: string[];
+}
+
+export interface EquipmentSizingRequest {
+  conditionedAreaM2: number;
+  bedroomCount: number;
+  bathroomCount: number;
+  totalHeatingDemandKw: number;
+  totalCoolingDemandKw: number;
+  radiantHeatingKw: number;
+  radiantCoolingKw: number;
+  coolingDeficitKw: number;
+  totalCircuitFlowLMin: number;
+  maxCircuitPressureDropKpa: number;
+  summerSupplyWaterC: number;
+  dewPointC: number;
+}
+
+export interface EquipmentSizingResult {
+  detectedBedrooms: number;
+  estimatedOccupants: number;
+  dhwDailyDemandLiters60C: number;
+  coolingDeficitKw: number;
+  totalHydraulicFlowM3h: number;
+  requiredPumpHeadM: number;
+  catalogSize: number;
+  llmTokensUsed: number;
+  recommendations: EquipmentRecommendation[];
+}

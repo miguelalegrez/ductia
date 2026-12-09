@@ -2,6 +2,8 @@ import { Component, computed, inject, signal } from '@angular/core';
 import {
   AssistantAnswer,
   DesignRequestPayload,
+  EquipmentSizingRequest,
+  EquipmentSizingResult,
   PlanInspectResponse,
   RadiantDesignResponse,
 } from '../../core/models/plan.models';
@@ -43,6 +45,7 @@ import { ResultsPanelComponent } from './components/results-panel/results-panel.
 
         <app-results-panel
           [design]="design()"
+          [equipment]="equipment()"
           [assistantAnswer]="assistantAnswer()"
           [asking]="asking()"
           (askQuestion)="onAskQuestion($event)"
@@ -98,6 +101,7 @@ export class WorkspaceComponent {
 
   readonly inspect = signal<PlanInspectResponse | null>(null);
   readonly design = signal<RadiantDesignResponse | null>(null);
+  readonly equipment = signal<EquipmentSizingResult | null>(null);
   readonly svgMarkup = signal<string | null>(null);
   readonly assistantAnswer = signal<AssistantAnswer | null>(null);
 
@@ -147,6 +151,7 @@ export class WorkspaceComponent {
         this.stale.set(false);
         this.loading.set(false);
         this.refreshSvg(res.plan_id);
+        this.refreshEquipment(res, payload.project_facts.summer_supply_c);
       },
       error: (err) => this.handleError(err, 'Error al calcular el techo radiante'),
     });
@@ -171,10 +176,43 @@ export class WorkspaceComponent {
   private handleInspectSuccess(data: PlanInspectResponse): void {
     this.inspect.set(data);
     this.design.set(null);
+    this.equipment.set(null);
     this.assistantAnswer.set(null);
     this.stale.set(false);
     this.loading.set(false);
     this.refreshSvg(data.plan_id);
+  }
+
+  private refreshEquipment(res: RadiantDesignResponse, summerSupplyWaterC: number): void {
+    const includedRooms = res.rooms.filter((r) => r.included);
+    const bedroomPattern = /habitaci|dormitori|suite|alcoba|bedroom|^h_/i;
+    const bedroomCount = includedRooms.filter((r) => bedroomPattern.test(r.room_name)).length;
+    const bathroomCount = includedRooms.filter((r) => r.is_bathroom).length;
+    const coolingDeficitKw =
+      includedRooms.reduce((acc, r) => acc + Math.max(0, r.cooling_deficit_w), 0) / 1000;
+    const totalCircuitFlowLMin = res.circuits.reduce((acc, c) => acc + c.design_flow_l_min, 0);
+    const maxCircuitPressureDropKpa =
+      res.circuits.reduce((acc, c) => Math.max(acc, c.pressure_drop_pa), 0) / 1000;
+
+    const req: EquipmentSizingRequest = {
+      conditionedAreaM2: res.summary.total_conditioned_area_m2,
+      bedroomCount,
+      bathroomCount,
+      totalHeatingDemandKw: res.summary.total_estimated_heating_load_w / 1000,
+      totalCoolingDemandKw: res.summary.total_estimated_cooling_load_w / 1000,
+      radiantHeatingKw: res.summary.total_heating_w / 1000,
+      radiantCoolingKw: res.summary.total_cooling_w / 1000,
+      coolingDeficitKw,
+      totalCircuitFlowLMin,
+      maxCircuitPressureDropKpa,
+      summerSupplyWaterC,
+      dewPointC: res.summary.dew_point_c,
+    };
+
+    this.api.recommendEquipment(req).subscribe({
+      next: (eq) => this.equipment.set(eq),
+      error: () => this.equipment.set(null),
+    });
   }
 
   private refreshSvg(planId: string): void {

@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import {
   AssistantAnswer,
   DesignRequestPayload,
+  EquipmentSizingRequest,
+  EquipmentSizingResult,
   FinOpsUsage,
   HealthStatus,
   PlanInspectResponse,
@@ -60,5 +62,9 @@ export class DuctiaApiService {
       `/api/v1/plans/${encodeURIComponent(planId)}/ask`,
       { question }
     );
+  }
+
+  recommendEquipment(payload: EquipmentSizingRequest): Observable<EquipmentSizingResult> {
+    return this.http.post<EquipmentSizingResult>('/api/v1/equipment/recommend', payload);
   }
 }

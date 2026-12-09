@@ -1,8 +1,13 @@
 import { Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AssistantAnswer, RadiantDesignResponse } from '../../../../core/models/plan.models';
+import {
+  AssistantAnswer,
+  EquipmentSizingResult,
+  EquipmentSpec,
+  RadiantDesignResponse,
+} from '../../../../core/models/plan.models';
 
-type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
+type ResultTab = 'rooms' | 'circuits' | 'equipment' | 'normative' | 'assistant' | 'autocad';
 
 // NOTE(learning-es): Hoja técnica inferior de resultados sin tarjetas anidadas:
 // franja tipográfica de balance energético + pestañas limpias de tabla y normativa RITE.
@@ -47,6 +52,9 @@ type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
           </button>
           <button class="tab" [class.active]="activeTab() === 'circuits'" (click)="activeTab.set('circuits')">
             Vías hidráulicas
+          </button>
+          <button class="tab" [class.active]="activeTab() === 'equipment'" (click)="activeTab.set('equipment')">
+            Equipos y sala técnica
           </button>
           <button class="tab" [class.active]="activeTab() === 'normative'" (click)="activeTab.set('normative')">
             Normativa RITE y CTE
@@ -143,6 +151,84 @@ type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
                   </tbody>
                 </table>
               </div>
+            }
+
+            @case ('equipment') {
+              @if (equipment(); as eq) {
+                <div class="eq-overview num">
+                  <span>Dormitorios detectados: <strong>{{ eq.detectedBedrooms }}</strong> ({{ eq.estimatedOccupants }} ocupantes CTE)</span>
+                  <span>Demanda ACS (60 °C): <strong>{{ eq.dhwDailyDemandLiters60C }} l/día</strong></span>
+                  <span>Déficit frío techo: <strong>{{ eq.coolingDeficitKw.toFixed(2) }} kW</strong></span>
+                  <span>Caudal hidráulico: <strong>{{ eq.totalHydraulicFlowM3h.toFixed(2) }} m³/h</strong> ({{ eq.requiredPumpHeadM.toFixed(1) }} mca)</span>
+                  <span>Catálogo certificado: <strong>{{ eq.catalogSize }} equipos</strong> (0 tokens)</span>
+                </div>
+
+                <div class="eq-list">
+                  @for (rec of eq.recommendations; track rec.category) {
+                    <article class="eq-row">
+                      <div class="eq-header">
+                        <div>
+                          <div class="eq-cat">{{ rec.categoryLabel }}</div>
+                          <h3>
+                            {{ rec.quantity }} ud. · {{ rec.primary.manufacturer }} {{ rec.primary.model }}
+                          </h3>
+                          <div class="eq-sub">{{ rec.roleTitle }} — {{ rec.sizingBasis }}</div>
+                        </div>
+                        <span class="status-cell" [class]="rec.status">
+                          {{ statusLabel(rec.status) }}
+                        </span>
+                      </div>
+
+                      <dl class="spec-grid num">
+                        <div>
+                          <dt>Prestaciones</dt>
+                          <dd>{{ formatSpecCapacity(rec.primary) }}</dd>
+                        </div>
+                        <div>
+                          <dt>Fluido / gas</dt>
+                          <dd>{{ rec.primary.refrigerant }}</dd>
+                        </div>
+                        <div>
+                          <dt>Dimensiones</dt>
+                          <dd>{{ rec.primary.dimensionsMm }}</dd>
+                        </div>
+                        <div>
+                          <dt>Conexiones</dt>
+                          <dd>{{ rec.primary.connectionSize }}</dd>
+                        </div>
+                        <div>
+                          <dt>Nivel sonoro</dt>
+                          <dd>{{ rec.primary.noiseDbA }}</dd>
+                        </div>
+                        <div>
+                          <dt>Ficha técnica</dt>
+                          <dd>{{ rec.primary.datasheetRef }}</dd>
+                        </div>
+                      </dl>
+
+                      <div class="eq-meta">
+                        <span class="norm-ref">{{ rec.normativeRef }}</span>
+                        @if (rec.alternative; as alt) {
+                          <span class="alt-spec">
+                            Alternativa certificada: <strong>{{ alt.manufacturer }} {{ alt.model }}</strong>
+                            ({{ formatSpecCapacity(alt) }} · {{ alt.dimensionsMm }})
+                          </span>
+                        }
+                      </div>
+
+                      <ul class="eq-notes">
+                        @for (note of rec.notes; track note) {
+                          <li>{{ note }}</li>
+                        }
+                      </ul>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="prose">
+                  Calculando selección determinista de equipos a partir del catálogo técnico...
+                </p>
+              }
             }
 
             @case ('normative') {
@@ -284,6 +370,62 @@ type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
     .room-tag { margin-left: 6px; font-size: var(--text-sm); color: var(--ink-muted); font-style: italic; }
     .notes-cell { font-size: var(--text-sm); color: var(--ink-secondary); max-width: 34ch; }
     .norm-list { display: flex; flex-direction: column; }
+    .eq-overview {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 22px;
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+      strong { color: var(--ink); font-weight: 600; }
+    }
+    .eq-list { display: flex; flex-direction: column; }
+    .eq-row {
+      padding: 18px 0;
+      border-bottom: 1px solid var(--border);
+      &:first-child { padding-top: 0; }
+      &:last-child { border-bottom: none; padding-bottom: 0; }
+    }
+    .eq-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 12px;
+      h3 { margin: 2px 0 4px; font-size: 1rem; font-weight: 700; color: var(--ink); }
+    }
+    .eq-cat { font-size: var(--text-sm); font-weight: 600; color: var(--accent); }
+    .eq-sub { font-size: var(--text-sm); color: var(--ink-secondary); }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px 18px;
+      margin: 0 0 12px;
+      padding: 12px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      dt { font-size: 0.75rem; color: var(--ink-muted); margin-bottom: 2px; }
+      dd { margin: 0; font-size: var(--text-sm); font-weight: 500; color: var(--ink); }
+    }
+    .eq-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px 18px;
+      margin-bottom: 8px;
+    }
+    .alt-spec { font-size: var(--text-sm); color: var(--ink-secondary); strong { color: var(--ink); } }
+    .eq-notes {
+      margin: 0;
+      padding-left: 18px;
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+      max-width: 78ch;
+      li + li { margin-top: 3px; }
+    }
     .norm-row {
       display: flex;
       align-items: flex-start;
@@ -325,6 +467,7 @@ type ResultTab = 'rooms' | 'circuits' | 'normative' | 'assistant' | 'autocad';
 })
 export class ResultsPanelComponent {
   readonly design = input<RadiantDesignResponse | null>(null);
+  readonly equipment = input<EquipmentSizingResult | null>(null);
   readonly assistantAnswer = input<AssistantAnswer | null>(null);
   readonly asking = input<boolean>(false);
   readonly askQuestion = output<string>();
@@ -339,6 +482,18 @@ export class ResultsPanelComponent {
   formatPanels(counts: Record<string, number>): string {
     const entries = Object.entries(counts);
     return entries.length ? entries.map(([k, v]) => `${v}×${k}`).join(', ') : 'Sin paneles';
+  }
+
+  formatSpecCapacity(spec: EquipmentSpec): string {
+    const parts: string[] = [];
+    if (spec.dehumidificationL24h > 0) parts.push(`${spec.dehumidificationL24h} l/24h`);
+    if (spec.coolingKw > 0) parts.push(`${spec.coolingKw.toFixed(2)} kW frío`);
+    if (spec.heatingKw > 0) parts.push(`${spec.heatingKw.toFixed(2)} kW calor`);
+    if (spec.tankVolumeL > 0) parts.push(`${spec.tankVolumeL} L`);
+    if (spec.airflowM3h > 0) parts.push(`${spec.airflowM3h} m³/h`);
+    if (spec.maxHeadM > 0) parts.push(`hasta ${spec.maxHeadM} mca`);
+    if (spec.waterFlowLh > 0 && spec.maxHeadM > 0) parts.push(`${(spec.waterFlowLh / 1000).toFixed(1)} m³/h`);
+    return parts.length ? parts.join(' · ') : 'Espesor 25 mm · λ ≤ 0,037 W/(m·K)';
   }
 
   statusLabel(status: 'ok' | 'warning' | 'alert'): string {
