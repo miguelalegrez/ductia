@@ -58,13 +58,20 @@
     .badge.ok { color: #86efac; border-color: #166534; }
 
     main {
-      max-width: 1480px;
+      max-width: 100%;
       margin: 0 auto;
-      padding: 20px 24px 48px;
+      padding: 14px 18px 40px;
       display: grid;
-      grid-template-columns: 400px 1fr;
-      gap: 20px;
+      grid-template-columns: 340px 1fr;
+      gap: 16px;
       align-items: start;
+      transition: grid-template-columns 0.18s ease;
+    }
+    main.sidebar-collapsed {
+      grid-template-columns: 1fr;
+    }
+    main.sidebar-collapsed > section:first-child {
+      display: none;
     }
     @media (max-width: 1080px) {
       main { grid-template-columns: 1fr; }
@@ -176,8 +183,24 @@
     }
     .toggle-btn.active { border-color: var(--accent); color: var(--text); background: #132a45; }
     .viewport {
-      height: 500px; border: 1px solid var(--border); border-radius: 8px;
+      height: calc(100vh - 210px);
+      min-height: 620px;
+      border: 1px solid var(--border); border-radius: 8px;
       background: #0b1120; overflow: hidden; position: relative; cursor: grab;
+    }
+    .viewer-card.expanded {
+      position: fixed;
+      inset: 12px;
+      z-index: 60;
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+    }
+    .viewer-card.expanded .viewport {
+      flex: 1;
+      height: auto;
+      min-height: 0;
     }
     .viewport:active { cursor: grabbing; }
     #svg-stage {
@@ -345,9 +368,10 @@
     <section>
       <div id="kpi-grid" class="kpi-grid hidden"></div>
 
-      <div class="card">
+      <div id="viewer-card" class="card viewer-card">
         <div class="viewer-toolbar">
           <div class="layer-toggles" id="layer-toggles">
+            <button class="toggle-btn" id="btn-toggle-sidebar" type="button" title="Mostrar/ocultar panel izquierdo">◧ Panel</button>
             <button class="toggle-btn active" data-target="arch" type="button">Arquitectura</button>
             <button class="toggle-btn active" data-target="rooms" type="button">Estancias</button>
             <button class="toggle-btn active" data-target="panels" type="button">Paneles</button>
@@ -360,6 +384,7 @@
             <button class="btn" id="zoom-out" type="button">−</button>
             <button class="btn" id="zoom-reset" type="button">100 %</button>
             <button class="btn" id="zoom-in" type="button">+</button>
+            <button class="btn" id="btn-expand-map" type="button" title="Ampliar mapa a pantalla completa">⛶ Ampliar</button>
             <a id="btn-export" class="btn primary hidden" href="#" download>Descargar DXF (DUCTIA_*)</a>
           </div>
         </div>
@@ -715,11 +740,29 @@
     });
 
     // Layer toggles
-    document.querySelectorAll("#layer-toggles .toggle-btn").forEach((btn) => {
+    document.querySelectorAll("#layer-toggles .toggle-btn[data-target]").forEach((btn) => {
       btn.addEventListener("click", () => {
         btn.classList.toggle("active");
         applyLayerToggles();
       });
+    });
+
+    // Workspace layout controls: collapse left sidebar or expand map fullscreen
+    $("btn-toggle-sidebar").addEventListener("click", () => {
+      const mainEl = document.querySelector("main");
+      const collapsed = mainEl.classList.toggle("sidebar-collapsed");
+      $("btn-toggle-sidebar").classList.toggle("active", collapsed);
+    });
+    $("btn-expand-map").addEventListener("click", () => {
+      const card = $("viewer-card");
+      const expanded = card.classList.toggle("expanded");
+      $("btn-expand-map").textContent = expanded ? "✕ Salir" : "⛶ Ampliar";
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && $("viewer-card").classList.contains("expanded")) {
+        $("viewer-card").classList.remove("expanded");
+        $("btn-expand-map").textContent = "⛶ Ampliar";
+      }
     });
 
     // Zoom & pan (smooth trackpad/pinch + cursor-centered like AutoCAD/Figma)
