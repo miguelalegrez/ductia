@@ -1,0 +1,45 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: ductia-core-api
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      max-file-size: 25MB
+      max-request-size: 26MB
+  ai:
+    model:
+      chat: ${DUCTIA_AI_CHAT_MODEL:none}
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY:}
+        chat:
+          options:
+            model: ${GEMINI_MODEL:gemini-2.5-flash}
+            temperature: 0.2
+
+ductia:
+  version: 0.2.0-beta
+  cad-worker:
+    base-url: ${CAD_WORKER_URL:http://127.0.0.1:8001}
+    timeout-seconds: 30
+  security:
+    max-dxf-size-bytes: 26214400
+  finops:
+    max-cost-per-request-eur: 0.05
+    max-cost-per-plan-eur: 0.30
+    max-cost-per-tenant-month-eur: 15.00
+    max-agent-steps: 5
+    input-eur-per-million-tokens: 0.15
+    output-eur-per-million-tokens: 0.60
+    default-model: ${GEMINI_MODEL:gemini-2.5-flash}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

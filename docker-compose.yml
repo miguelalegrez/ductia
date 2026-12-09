@@ -1,0 +1,50 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: ductia-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ductia}
+      POSTGRES_USER: ${POSTGRES_USER:-ductia}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ductia_dev_password}
+    ports:
+      - "5432:5432"
+    volumes:
+      - ductia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ductia} -d ${POSTGRES_DB:-ductia}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  cad-worker:
+    build:
+      context: ./services/cad-worker
+    container_name: ductia-cad-worker
+    ports:
+      - "8001:8001"
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: false
+    # Security isolation: zero DB credentials and zero LLM API keys inside CAD worker
+    environment:
+      DUCTIA_MAX_DXF_SIZE_BYTES: "26214400"
+      DUCTIA_MAX_DXF_ENTITIES: "200000"
+
+  core-api:
+    build:
+      context: ./services/core-api
+    container_name: ductia-core-api
+    depends_on:
+      - cad-worker
+      - postgres
+    ports:
+      - "8080:8080"
+    environment:
+      SERVER_PORT: "8080"
+      CAD_WORKER_URL: "http://cad-worker:8001"
+      DUCTIA_AI_CHAT_MODEL: ${DUCTIA_AI_CHAT_MODEL:-none}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+
+volumes:
+  ductia_pgdata:

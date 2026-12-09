@@ -241,9 +241,12 @@ class BetaPlanService:
 
     def load_demo_sample(self) -> PlanSession:
         """Load local sample DXF if available, or synthesize a realistic 4-room apartment DXF."""
-        local_sample = Path("samples/floor-plan-apartment.dxf")
-        if local_sample.exists() and local_sample.is_file():
-            return self.ingest_bytes(local_sample.name, local_sample.read_bytes())
+        for candidate in (
+            Path("samples/floor-plan-apartment.dxf"),
+            Path("../../samples/floor-plan-apartment.dxf"),
+        ):
+            if candidate.exists() and candidate.is_file():
+                return self.ingest_bytes(candidate.name, candidate.read_bytes())
         return self.ingest_bytes("demo-apartment.dxf", self._build_synthetic_demo_dxf())
 
     def get_session(self, plan_id: str) -> PlanSession:

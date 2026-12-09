@@ -1,21 +1,44 @@
 # Ductia
 
-Automated CAD (`.dxf`) pre-design engine for building MEP installations tailored 100% to Spanish regulations (**RITE**, **CTE**, **UNE-EN 1264**).
+Automated CAD (`.dxf`) pre-design engine for building MEP installations tailored 100% to Spanish regulations (**RITE**, **CTE**, **UNE-EN 1264**, **EN 14240/14037**).
 
-## MVP #1 Scope
-Radiant HVAC systems (radiant ceilings / underfloor heating) over architectural `.dxf` floor plans:
-1. Deterministic CAD geometry extraction (`ezdxf` + `shapely`)
-2. Deterministic Spanish engineering calculation engine (zero LLM tokens)
-3. Visual preview + regulatory citations (RAG with PostgreSQL + `pgvector`)
-4. Conversational review (*"Talk to the plan"*) with strict FinOps & agent guardrails
-5. Clean layered `.dxf` export (`DUCTIA_*`) ready for AutoCAD
+## Production Hybrid Architecture (ADR-0002)
 
-## Architecture
-- **Modular Monolith** (`src/ductia/modules/<context>/`) with **Hexagonal Architecture** inside core modules (`domain/`, `ports/`, `application/`, `adapters/`).
-- **Zero-Token Default**: geometry, engineering math, and DXF generation are deterministic Python; LLMs live behind a centralized gateway with token budgets.
-- **Spec-Driven Development (SDD)**: see `docs/specs/` and `docs/adr/`.
+```text
+[ Web UI / Angular ] ──▶ [ services/core-api (Java 21 · Spring Boot 3.5 · Spring AI Gemini) :8080 ]
+                                       │
+                                       ├──▶ [ services/cad-worker (Python 3.12 · ezdxf · shapely) :8001 ]
+                                       └──▶ [ PostgreSQL 16 + pgvector :5432 ]
+```
 
-## Development
-- Python **3.12** managed via `uv`
-- Main development branch: `develop`
-- Quality gates: `uv run pytest` and `uv run ruff check .`
+- **`services/core-api/` (Java 21 + Spring Boot 3.5 + Maven + Spring AI):**
+  - Public REST API (`/api/v1/plans/*`, `/api/v1/finops/usage`, `/health`) and Beta Web UI.
+  - Pure Java 21 Spanish normative domain (`modules/radiant/domain/`: EN 14037/14240 curves, Magnus dew point, BOE RITE checks).
+  - Centralized `LLMGateway` (`modules/assistant/`) with **Spring AI + Google Gemini**, 3-tier hard token/EUR caps, prompt-injection fencing, and `0-token` deterministic default.
+- **`services/cad-worker/` (Python 3.12 + `uv` + FastAPI + `ezdxf` + `shapely`):**
+  - Isolated stateless CAD container (no DB access, no LLM API keys, strict memory limits).
+  - Untrusted `.dxf` validation (`DxfSecurityLimits`), R12 recovery, XREF/UTM detection, I00 back-to-back panel optimizer, vector SVG preview, and `DUCTIA_*` DXF export.
+
+## Quickstart (Local)
+
+1. Start CAD worker (`:8001`):
+   ```bash
+   cd services/cad-worker && uv run uvicorn ductia.main:app --host 127.0.0.1 --port 8001 --reload
+   ```
+2. Start Spring Boot Core API (`:8080`):
+   ```bash
+   mvn -f services/core-api/pom.xml spring-boot:run
+   ```
+3. Open `http://localhost:8080`.
+4. *(Optional)* Enable Google Gemini *"Habla con el plano"*:
+   ```bash
+   GEMINI_API_KEY=<your_key> DUCTIA_AI_CHAT_MODEL=google-genai mvn -f services/core-api/pom.xml spring-boot:run
+   ```
+5. Or run the full stack (including PostgreSQL `pgvector`) via Docker:
+   ```bash
+   docker compose up --build
+   ```
+
+## Quality Gates
+- Python CAD Worker: `cd services/cad-worker && uv run pytest && uv run ruff check .`
+- Java Core API: `mvn -f services/core-api/pom.xml test`

@@ -4,8 +4,12 @@ __pycache__/
 *$py.class
 *.egg-info/
 .eggs/
+# Build outputs (Python & Java/Maven)
 dist/
 build/
+target/
+*.jar
+!**/src/main/resources/**
 
 # Virtual environments & uv
 .venv/

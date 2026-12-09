@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ductia Beta v0.1 — Prediseño CAD Techo Radiante (RITE / CTE)</title>
+  <style>
+    :root {
+      --bg: #070d19;
+      --panel: #0f172a;
+      --panel-2: #162033;
+      --border: #24324a;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #0ea5e9;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --alert: #ef4444;
+      --rev: #e879f9;
+      --radius: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .logo {
+      width: 34px; height: 34px; border-radius: 8px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: grid; place-items: center; font-weight: 800; color: #04111d;
+    }
+    .brand h1 { margin: 0; font-size: 18px; letter-spacing: 0.3px; }
+    .brand small { color: var(--muted); font-size: 12px; display: block; }
+    .badges { display: flex; gap: 8px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--panel-2); border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.accent { color: var(--accent); border-color: #1e4b6e; }
+    .badge.ok { color: #86efac; border-color: #166534; }
+
+    main {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 20px 24px 48px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .dropzone {
+      border: 1.5px dashed #334155;
+      border-radius: var(--radius);
+      padding: 20px 14px;
+      text-align: center;
+      background: #0b1324;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: #10203a; }
+    .dropzone p { margin: 6px 0; font-size: 13px; color: var(--muted); }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--panel-2); color: var(--text); font-weight: 600; font-size: 13px;
+      cursor: pointer; text-decoration: none; transition: all 0.15s;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent-2); border-color: var(--accent); color: #04111d;
+    }
+    .btn.primary:hover { background: var(--accent); }
+    .btn.warn {
+      background: #78350f; border-color: var(--warn); color: #fef3c7;
+    }
+    .btn.full { width: 100%; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; gap: 8px; align-items: center; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+    input[type="number"], select {
+      background: #0b1324; color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 6px 8px; font-size: 13px; width: 100%;
+    }
+    .check-row {
+      display: flex; align-items: center; gap: 8px; font-size: 12.5px; margin: 6px 0; cursor: pointer;
+    }
+    .scroll-box {
+      max-height: 190px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 8px; background: #0b1324; padding: 6px;
+    }
+    .layer-item, .room-item {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 5px 6px; border-bottom: 1px solid #162033; font-size: 12px;
+    }
+    .layer-item:last-child, .room-item:last-child { border-bottom: none; }
+    .layer-item select { width: 128px; padding: 3px 6px; font-size: 11.5px; }
+    .pill {
+      font-size: 10.5px; padding: 2px 6px; border-radius: 999px; font-weight: 600;
+      background: #1e293b; color: var(--muted);
+    }
+    .pill.bath { background: #3b0764; color: #e9d5ff; }
+    .pill.ok { background: #14532d; color: #86efac; }
+    .pill.warning { background: #78350f; color: #fde68a; }
+    .pill.alert { background: #7f1d1d; color: #fecaca; }
+
+    .warnings { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .warn-box {
+      font-size: 12px; padding: 8px 10px; border-radius: 8px;
+      background: #1c1917; border: 1px solid #854d0e; color: #fde68a;
+    }
+    .error-box {
+      font-size: 12.5px; padding: 10px 12px; border-radius: 8px; margin-bottom: 12px;
+      background: #2b0f14; border: 1px solid var(--alert); color: #fecaca; display: none;
+    }
+
+    /* Viewer & Results */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px; margin-bottom: 16px;
+    }
+    .kpi {
+      background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .kpi .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 21px; font-weight: 700; margin-top: 2px; }
+    .kpi .sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .viewer-toolbar {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+      justify-content: space-between; margin-bottom: 10px;
+    }
+    .layer-toggles { display: flex; gap: 6px; flex-wrap: wrap; }
+    .toggle-btn {
+      font-size: 11.5px; padding: 4px 9px; border-radius: 6px; cursor: pointer;
+      border: 1px solid var(--border); background: #0b1324; color: var(--muted);
+    }
+    .toggle-btn.active { border-color: var(--accent); color: var(--text); background: #132a45; }
+    .viewport {
+      height: 500px; border: 1px solid var(--border); border-radius: 8px;
+      background: #0b1120; overflow: hidden; position: relative; cursor: grab;
+    }
+    .viewport:active { cursor: grabbing; }
+    #svg-stage {
+      width: 100%; height: 100%; transform-origin: 0 0;
+    }
+    .legend {
+      display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+    .tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+    .tab {
+      padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--muted);
+      cursor: pointer; border-bottom: 2px solid transparent; background: none; border-top: none; border-left: none; border-right: none;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; font-size: 11px; text-transform: uppercase; }
+    tr:hover td { background: #131f34; }
+    .norm-card {
+      padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: #0b1324; margin-bottom: 8px;
+    }
+    .norm-card .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 4px; }
+    .norm-card .ref { font-size: 11px; color: var(--accent); font-family: ui-monospace, monospace; }
+    .norm-card p { margin: 4px 0 0; font-size: 12.5px; color: #cbd5e1; }
+    .hidden { display: none !important; }
+    footer.disclaimer {
+      max-width: 1480px; margin: 0 auto; padding: 0 24px 28px;
+      font-size: 12px; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="logo">D</div>
+      <div>
+        <h1>Ductia <span style="font-weight:400;color:#38bdf8;">Beta v0.2</span></h1>
+        <small>Prediseño CAD de techo radiante · Spring Boot + Spring AI (Gemini) + Worker CAD</small>
+      </div>
+    </div>
+    <div class="badges">
+      <span id="finops-badge" class="badge ok">FinOps: 0 tokens · 0,0000 € / 0,30 € plano</span>
+      <span class="badge accent">DXF original intocable</span>
+      <span class="badge">Java 21 + Python ezdxf/shapely</span>
+    </div>
+  </header>
+
+  <main>
+    <!-- LEFT SIDEBAR: Steps 1 & 2 -->
+    <section>
+      <div id="error-box" class="error-box"></div>
+
+      <div class="card">
+        <h2>1. Subir plano CAD (.dxf)</h2>
+        <div id="dropzone" class="dropzone">
+          <strong>Arrastra tu archivo .dxf aquí</strong>
+          <p>o haz clic para seleccionar (máx. 25 MB · solo lectura sobre el original)</p>
+          <input id="file-input" type="file" accept=".dxf" class="hidden" />
+        </div>
+        <div class="row" style="margin-top: 10px;">
+          <button id="btn-sample" class="btn full" type="button">Probar con plano de ejemplo</button>
+        </div>
+        <div id="file-meta" class="hidden" style="margin-top: 10px; font-size: 12px; color: var(--muted);"></div>
+      </div>
+
+      <div id="step2-card" class="card hidden">
+        <h2>
+          <span>2. Capas, escala y Project Facts</span>
+          <span id="stale-badge" class="pill warning hidden">Desactualizado</span>
+        </h2>
+
+        <div id="inspect-warnings" class="warnings"></div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <label class="field">
+            Unidades reales del plano
+            <select id="units-select">
+              <option value="m">Metros (m)</option>
+              <option value="cm">Centímetros (cm)</option>
+              <option value="mm">Milímetros (mm)</option>
+            </select>
+          </label>
+          <label class="field">
+            Zona climática CTE DB-HE
+            <select id="climate-zone">
+              <option value="A">Zona A (costa sur / Canarias)</option>
+              <option value="B">Zona B (litoral mediterráneo)</option>
+              <option value="C" selected>Zona C (Barcelona / Valencia / Bilbao)</option>
+              <option value="D">Zona D (Madrid / interior)</option>
+              <option value="E">Zona E (meseta norte / montaña)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <label class="field">Agua invierno ida/ret (°C)
+            <div class="row">
+              <input id="w-sup" type="number" step="0.5" value="40" />
+              <input id="w-ret" type="number" step="0.5" value="37" />
+            </div>
+          </label>
+          <label class="field">Agua verano ida/ret (°C)
+            <div class="row">
+              <input id="s-sup" type="number" step="0.5" value="13" />
+              <input id="s-ret" type="number" step="0.5" value="15" />
+            </div>
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <label class="field">Ambiente inv / ver (°C)
+            <div class="row">
+              <input id="w-amb" type="number" step="0.5" value="22" />
+              <input id="s-amb" type="number" step="0.5" value="23" />
+            </div>
+          </label>
+          <label class="field">HR verano (%)
+            <input id="s-rh" type="number" min="20" max="90" step="1" value="50" />
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-bottom: 10px;">
+          <label class="field">Franja conexión (m)
+            <input id="conn-gap" type="number" min="0.15" max="0.30" step="0.01" value="0.15" />
+          </label>
+          <label class="field">Margen ventanas (m)
+            <input id="win-margin" type="number" min="0.00" max="0.50" step="0.05" value="0.20" />
+          </label>
+        </div>
+
+        <label class="check-row">
+          <input id="bath-600" type="checkbox" checked />
+          Usar paneles 600×600 aluminio en baños/aseos
+        </label>
+        <label class="check-row">
+          <input id="bath-heat-only" type="checkbox" checked />
+          Baños/aseos solo calefacción (criterio RKS)
+        </label>
+
+        <details style="margin: 10px 0;">
+          <summary style="cursor:pointer; font-size:12.5px; color:var(--accent); font-weight:600;">
+            Confirmar mapeo de capas (<span id="layers-count">0</span>)
+          </summary>
+          <div id="layers-list" class="scroll-box" style="margin-top:6px;"></div>
+        </details>
+
+        <div style="margin: 10px 0 12px;">
+          <div style="font-size:12px; color:var(--muted); margin-bottom:5px;">
+            Estancias a climatizar (<span id="rooms-count">0</span>)
+          </div>
+          <div id="rooms-list" class="scroll-box"></div>
+        </div>
+
+        <button id="btn-design" class="btn primary full" type="button">
+          Calcular techo radiante (RITE / CTE)
+        </button>
+      </div>
+    </section>
+
+    <!-- RIGHT WORKSPACE: Steps 3 & 4 -->
+    <section>
+      <div id="kpi-grid" class="kpi-grid hidden"></div>
+
+      <div class="card">
+        <div class="viewer-toolbar">
+          <div class="layer-toggles" id="layer-toggles">
+            <button class="toggle-btn active" data-target="arch" type="button">Arquitectura</button>
+            <button class="toggle-btn active" data-target="rooms" type="button">Estancias</button>
+            <button class="toggle-btn active" data-target="panels" type="button">Paneles</button>
+            <button class="toggle-btn active" data-target="connections" type="button">Conexiones</button>
+            <button class="toggle-btn active" data-target="circuits" type="button">Vías</button>
+            <button class="toggle-btn active" data-target="labels" type="button">Etiquetas</button>
+            <button class="toggle-btn active" data-target="revision" type="button">Revisión</button>
+          </div>
+          <div class="row">
+            <button class="btn" id="zoom-out" type="button">−</button>
+            <button class="btn" id="zoom-reset" type="button">Ajustar</button>
+            <button class="btn" id="zoom-in" type="button">+</button>
+            <a id="btn-export" class="btn primary hidden" href="#" download>Descargar DXF (DUCTIA_*)</a>
+          </div>
+        </div>
+
+        <div id="viewport" class="viewport">
+          <div id="svg-stage" style="display:grid;place-items:center;color:#64748b;font-size:14px;">
+            Sube un plano .dxf o pulsa «Probar con plano de ejemplo» para empezar.
+          </div>
+        </div>
+
+        <div class="legend">
+          <span><i class="swatch" style="background:#38bdf8"></i> 2000×1200 (2,40 m²)</span>
+          <span><i class="swatch" style="background:#22c55e"></i> 1000×1200 (1,20 m²)</span>
+          <span><i class="swatch" style="background:#f59e0b"></i> 500×1200 (0,60 m²)</span>
+          <span><i class="swatch" style="background:#a855f7"></i> 600×600 baños (0,36 m²)</span>
+          <span><i class="swatch" style="background:#facc15;height:3px;border-radius:0"></i> Franja conexión (150–300 mm)</span>
+          <span><i class="swatch" style="background:#e879f9;border-radius:999px"></i> DUCTIA_REVISION</span>
+        </div>
+      </div>
+
+      <div id="results-card" class="card hidden">
+        <div class="tabs">
+          <button class="tab active" data-tab="rooms" type="button">Estancias y despiece</button>
+          <button class="tab" data-tab="circuits" type="button">Vías hidráulicas</button>
+          <button class="tab" data-tab="normative" type="button">Normativa RITE / CTE</button>
+          <button class="tab" data-tab="assistant" type="button">Habla con el plano (Gemini)</button>
+          <button class="tab" data-tab="autocad" type="button">Cómo pegar en AutoCAD</button>
+        </div>
+
+        <div id="tab-rooms"></div>
+        <div id="tab-circuits" class="hidden"></div>
+        <div id="tab-normative" class="hidden"></div>
+        <div id="tab-assistant" class="hidden">
+          <p style="font-size:12.5px;color:#94a3b8;margin-top:0;">
+            Consulta sobre tu plano con <strong>Spring AI + Google Gemini</strong> protegido por límites FinOps (máx. 0,05 €/petición · 0,30 €/plano) y aislamiento contra <em>prompt injection</em>.
+          </p>
+          <div class="row" style="margin-bottom:10px;">
+            <input id="ask-input" type="text" placeholder="Ej: ¿Qué estancias tienen déficit de frío y qué exige el RITE sobre punto de rocío?"
+              style="flex:1;background:#0b1324;color:#e2e8f0;border:1px solid #24324a;border-radius:8px;padding:9px 12px;font-size:13px;" />
+            <button id="btn-ask" class="btn primary" type="button">Preguntar a Gemini</button>
+          </div>
+          <div id="ask-output" class="norm-card" style="min-height:70px;white-space:pre-wrap;font-size:13px;color:#cbd5e1;">
+            El cálculo CAD y RITE consume 0 tokens. Escribe una pregunta arriba cuando quieras consultar al asistente.
+          </div>
+        </div>
+        <div id="tab-autocad" class="hidden" style="font-size:13px;color:#cbd5e1;">
+          <p><strong>El archivo original nunca se modifica.</strong> El DXF descargado contiene solo las capas <code>DUCTIA_*</code> en las mismas coordenadas y unidades del plano original:</p>
+          <ol>
+            <li>Abre el archivo descargado (<code>DUCTIA_*.dxf</code>) en AutoCAD / AutoCAD LT.</li>
+            <li>Ejecuta <code>_COPYBASE</code>, punto base <code>0,0</code> y selecciona todo.</li>
+            <li>En tu plano original, ejecuta <code>_PASTECLIP</code> en <code>0,0</code> (o enlázalo como referencia externa con <code>_XREF</code>).</li>
+            <li>Revisa primero la capa magenta <code>DUCTIA_REVISION</code> antes de dar el plano por definitivo.</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="disclaimer">
+    <strong>Aviso técnico:</strong> Ductia genera un prediseño determinista basado en curvas de ensayo EN 14240/14037 y normativa española vigente (RITE / CTE) para agilizar el trabajo de ingeniería y delineación. El técnico competente debe revisar, validar y firmar el proyecto final.
+  </footer>
+
+  <script>
+    const state = {
+      planId: null,
+      inspect: null,
+      design: null,
+      scale: 1,
+      tx: 0,
+      ty: 0,
+      dragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function showError(msg) {
+      const box = $("error-box");
+      if (!msg) { box.style.display = "none"; box.textContent = ""; return; }
+      box.textContent = msg;
+      box.style.display = "block";
+    }
+
+    function markStale() {
+      if (state.design) {
+        $("stale-badge").classList.remove("hidden");
+        $("btn-design").classList.remove("primary");
+        $("btn-design").classList.add("warn");
+        $("btn-design").textContent = "Parámetros cambiados — Recalcular";
+      }
+    }
+
+    function clearStale() {
+      $("stale-badge").classList.add("hidden");
+      $("btn-design").classList.remove("warn");
+      $("btn-design").classList.add("primary");
+      $("btn-design").textContent = "Calcular techo radiante (RITE / CTE)";
+    }
+
+    async function loadSvg(url) {
+      const res = await fetch(url + "?t=" + Date.now());
+      if (!res.ok) return;
+      const markup = await res.text();
+      const stage = $("svg-stage");
+      stage.innerHTML = markup;
+      resetZoom();
+      applyLayerToggles();
+    }
+
+    function applyTransform() {
+      $("svg-stage").style.transform = `translate(${state.tx}px, ${state.ty}px) scale(${state.scale})`;
+    }
+    function resetZoom() { state.scale = 1; state.tx = 0; state.ty = 0; applyTransform(); }
+
+    function applyLayerToggles() {
+      document.querySelectorAll("#layer-toggles .toggle-btn").forEach((btn) => {
+        const layer = btn.dataset.target;
+        const active = btn.classList.contains("active");
+        document.querySelectorAll(`#svg-stage g[data-layer="${layer}"]`).forEach((g) => {
+          g.style.display = active ? "" : "none";
+        });
+      });
+    }
+
+    function renderInspect(data) {
+      state.planId = data.plan_id;
+      state.inspect = data;
+      state.design = null;
+      showError(null);
+      clearStale();
+      $("btn-export").classList.add("hidden");
+      $("kpi-grid").classList.add("hidden");
+      $("results-card").classList.add("hidden");
+
+      const meta = $("file-meta");
+      meta.classList.remove("hidden");
+      meta.innerHTML = `<strong>${data.source_name}</strong> · ${data.dxf_version} · ${data.total_entities} entidades · ${data.room_count} estancias (${data.total_area_m2} m²) ${data.is_utm_georeferenced ? "· <span style='color:#38bdf8'>UTM</span>" : ""}`;
+
+      $("step2-card").classList.remove("hidden");
+      $("units-select").value = ["m", "cm", "mm"].includes(data.effective_units) ? data.effective_units : "m";
+
+      const warnBox = $("inspect-warnings");
+      warnBox.innerHTML = data.warnings.map((w) => `<div class="warn-box">⚠ ${w}</div>`).join("");
+
+      $("layers-count").textContent = data.layers.length;
+      const roles = ["wall", "room_polyline", "text", "window", "door", "luminaire", "furniture", "dimension", "xref", "other"];
+      $("layers-list").innerHTML = data.layers.map((l) => `
+        <div class="layer-item">
+          <span title="${l.entity_types.join(", ")}">${l.name} <small style="color:#64748b">(${l.entity_count})</small></span>
+          <select class="layer-role-select" data-layer="${l.name}">
+            ${roles.map((r) => `<option value="${r}" ${l.suggested_role === r ? "selected" : ""}>${r}</option>`).join("")}
+          </select>
+        </div>
+      `).join("");
+
+      $("rooms-count").textContent = data.rooms.length;
+      $("rooms-list").innerHTML = data.rooms.length
+        ? data.rooms.map((r) => `
+          <label class="room-item" style="cursor:pointer;">
+            <span>
+              <input type="checkbox" class="room-include" data-room-id="${r.id}" ${r.included_by_default ? "checked" : ""} />
+              ${r.name} ${r.is_bathroom ? '<span class="pill bath">Baño</span>' : ""}
+            </span>
+            <span style="color:#94a3b8">${r.area_m2.toFixed(2)} m²</span>
+          </label>
+        `).join("")
+        : `<div style="padding:8px;font-size:12px;color:#94a3b8">No se detectaron estancias todavía. Revisa el mapeo de capas arriba y pulsa Calcular.</div>`;
+
+      document.querySelectorAll("#step2-card input, #step2-card select").forEach((el) => {
+        el.addEventListener("change", markStale);
+      });
+
+      loadSvg(data.preview_url);
+    }
+
+    function renderDesign(data) {
+      state.design = data;
+      clearStale();
+      showError(null);
+
+      const s = data.summary;
+      $("kpi-grid").classList.remove("hidden");
+      $("kpi-grid").innerHTML = `
+        <div class="kpi"><div class="label">Sup. climatizada</div><div class="value">${s.total_conditioned_area_m2} m²</div><div class="sub">${data.rooms.filter(r => r.included).length} estancias</div></div>
+        <div class="kpi"><div class="label">Panel activo</div><div class="value" style="color:#38bdf8">${s.total_active_area_m2} m²</div><div class="sub">${s.global_active_ratio_pct} % cobertura global</div></div>
+        <div class="kpi"><div class="label">Paneles / Vías</div><div class="value">${s.total_panels} / ${s.total_circuits}</div><div class="sub">Máx. 12 m² por vía</div></div>
+        <div class="kpi"><div class="label">Potencia Calor</div><div class="value" style="color:#fb923c">${(s.total_heating_w / 1000).toFixed(2)} kW</div><div class="sub">Est. ${(s.total_estimated_heating_load_w / 1000).toFixed(2)} kW</div></div>
+        <div class="kpi"><div class="label">Potencia Frío</div><div class="value" style="color:#38bdf8">${(s.total_cooling_w / 1000).toFixed(2)} kW</div><div class="sub">Rocío: ${s.dew_point_c} °C</div></div>
+        <div class="kpi"><div class="label">Coste IA (FinOps)</div><div class="value" style="color:#22c55e">${s.llm_tokens_used} tokens</div><div class="sub">${s.revision_markers_count} marca(s) revisión</div></div>
+      `;
+
+      const expBtn = $("btn-export");
+      expBtn.href = data.export_dxf_url;
+      expBtn.classList.remove("hidden");
+
+      $("results-card").classList.remove("hidden");
+      $("tab-rooms").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Estancia</th><th>Sup.</th><th>Activo</th><th>%</th><th>Despiece</th><th>Vías</th><th>Calor (W)</th><th>Frío (W)</th><th>Notas</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${data.rooms.map((r) => `
+              <tr style="${r.included ? "" : "opacity:0.45"}">
+                <td><strong>${r.room_name}</strong> ${r.is_bathroom ? '<span class="pill bath">Baño</span>' : ""}</td>
+                <td>${r.room_area_m2.toFixed(2)} m²</td>
+                <td>${r.active_area_m2.toFixed(2)} m²</td>
+                <td><span class="pill ${!r.included ? "" : (r.active_ratio_pct >= 55 ? "ok" : "warning")}">${r.active_ratio_pct.toFixed(1)} %</span></td>
+                <td>${Object.entries(r.panel_counts_by_type).map(([k, v]) => `${v}×${k}`).join(", ") || "—"}</td>
+                <td>${r.circuit_numbers.map((n) => "V" + n).join(", ") || "—"}</td>
+                <td>${r.heating_power_w.toFixed(0)} <small style="color:#64748b">/ ${r.estimated_heating_load_w.toFixed(0)}</small></td>
+                <td>${r.cooling_power_w.toFixed(0)} <small style="color:#64748b">/ ${r.estimated_cooling_load_w.toFixed(0)}</small></td>
+                <td style="font-size:11.5px;color:#cbd5e1">${r.notes.join(" · ") || "OK"}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      $("tab-circuits").innerHTML = `
+        <table>
+          <thead>
+            <tr><th>Vía</th><th>Estancia</th><th>Paneles</th><th>Sup. activa</th><th>Caudal diseño</th><th>Δp panel (Pa)</th></tr>
+          </thead>
+          <tbody>
+            ${data.circuits.map((c) => `
+              <tr>
+                <td><strong>V${c.circuit_number}</strong></td>
+                <td>${c.room_name}</td>
+                <td>${c.panel_count}</td>
+                <td>${c.active_area_m2.toFixed(2)} m²</td>
+                <td>${c.design_flow_l_min.toFixed(1)} l/min</td>
+                <td>${c.pressure_drop_pa.toFixed(1)} Pa</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+
+      $("tab-normative").innerHTML = data.normative_checks.map((nc) => `
+        <div class="norm-card">
+          <div class="head">
+            <strong>${nc.title}</strong>
+            <span class="pill ${nc.status}">${nc.status.toUpperCase()}</span>
+          </div>
+          <div class="ref">${nc.reference}</div>
+          <p>${nc.detail}</p>
+        </div>
+      `).join("");
+
+      loadSvg(data.preview_url);
+    }
+
+    async function uploadFile(file) {
+      showError(null);
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/v1/plans/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) { showError(data.detail || "Error al subir DXF"); return; }
+      renderInspect(data);
+    }
+
+    $("dropzone").addEventListener("click", () => $("file-input").click());
+    $("file-input").addEventListener("change", (e) => {
+      if (e.target.files[0]) uploadFile(e.target.files[0]);
+    });
+    $("dropzone").addEventListener("dragover", (e) => { e.preventDefault(); $("dropzone").classList.add("drag"); });
+    $("dropzone").addEventListener("dragleave", () => $("dropzone").classList.remove("drag"));
+    $("dropzone").addEventListener("drop", (e) => {
+      e.preventDefault(); $("dropzone").classList.remove("drag");
+      if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]);
+    });
+
+    $("btn-sample").addEventListener("click", async () => {
+      showError(null);
+      const res = await fetch("/api/v1/plans/load-sample", { method: "POST" });
+      const data = await res.json();
+      if (!res.ok) { showError(data.detail || "Error al cargar ejemplo"); return; }
+      renderInspect(data);
+    });
+
+    $("btn-design").addEventListener("click", async () => {
+      if (!state.planId) return;
+      showError(null);
+
+      const layerMapping = {
+        wall_layers: [], room_layers: [], text_layers: [],
+        window_layers: [], luminaire_layers: [], furniture_layers: [],
+      };
+      document.querySelectorAll(".layer-role-select").forEach((sel) => {
+        const layer = sel.dataset.layer;
+        const role = sel.value;
+        if (role === "wall") layerMapping.wall_layers.push(layer);
+        if (role === "room_polyline") layerMapping.room_layers.push(layer);
+        if (role === "text") layerMapping.text_layers.push(layer);
+        if (role === "window") layerMapping.window_layers.push(layer);
+        if (role === "luminaire") layerMapping.luminaire_layers.push(layer);
+        if (role === "furniture") layerMapping.furniture_layers.push(layer);
+      });
+
+      const excludedRoomIds = [];
+      document.querySelectorAll(".room-include").forEach((chk) => {
+        if (!chk.checked) excludedRoomIds.push(chk.dataset.roomId);
+      });
+
+      const payload = {
+        units_override: $("units-select").value,
+        layer_mapping: layerMapping,
+        project_facts: {
+          climate_zone: $("climate-zone").value,
+          winter_supply_c: parseFloat($("w-sup").value),
+          winter_return_c: parseFloat($("w-ret").value),
+          winter_ambient_c: parseFloat($("w-amb").value),
+          summer_supply_c: parseFloat($("s-sup").value),
+          summer_return_c: parseFloat($("s-ret").value),
+          summer_ambient_c: parseFloat($("s-amb").value),
+          summer_rh_pct: parseFloat($("s-rh").value),
+          connection_gap_m: parseFloat($("conn-gap").value),
+          window_margin_m: parseFloat($("win-margin").value),
+          use_600_for_bathrooms: $("bath-600").checked,
+          bathrooms_heating_only: $("bath-heat-only").checked,
+          excluded_room_ids: excludedRoomIds,
+        },
+      };
+
+      const res = await fetch(`/api/v1/plans/${state.planId}/design`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) { showError(data.detail || "Error al calcular techo radiante"); return; }
+      renderDesign(data);
+    });
+
+    // Layer toggles
+    document.querySelectorAll("#layer-toggles .toggle-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        btn.classList.toggle("active");
+        applyLayerToggles();
+      });
+    });
+
+    // Zoom & pan
+    $("zoom-in").addEventListener("click", () => { state.scale = Math.min(20, state.scale * 1.3); applyTransform(); });
+    $("zoom-out").addEventListener("click", () => { state.scale = Math.max(0.4, state.scale / 1.3); applyTransform(); });
+    $("zoom-reset").addEventListener("click", resetZoom);
+    $("viewport").addEventListener("wheel", (e) => {
+      e.preventDefault();
+      state.scale = Math.max(0.4, Math.min(20, state.scale * (e.deltaY < 0 ? 1.15 : 0.87)));
+      applyTransform();
+    }, { passive: false });
+    $("viewport").addEventListener("mousedown", (e) => {
+      state.dragging = true; state.dragStartX = e.clientX - state.tx; state.dragStartY = e.clientY - state.ty;
+    });
+    window.addEventListener("mouseup", () => { state.dragging = false; });
+    window.addEventListener("mousemove", (e) => {
+      if (!state.dragging) return;
+      state.tx = e.clientX - state.dragStartX;
+      state.ty = e.clientY - state.dragStartY;
+      applyTransform();
+    });
+
+    // Result tabs
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        ["rooms", "circuits", "normative", "assistant", "autocad"].forEach((name) => {
+          $("tab-" + name).classList.toggle("hidden", tab.dataset.tab !== name);
+        });
+      });
+    });
+
+    // Talk to the plan (Spring AI + Google Gemini + FinOps)
+    $("btn-ask").addEventListener("click", async () => {
+      if (!state.planId) return;
+      const question = $("ask-input").value.trim();
+      if (!question) return;
+      const out = $("ask-output");
+      out.textContent = "Consultando a Spring AI (Google Gemini) bajo límites FinOps...";
+      const res = await fetch(`/api/v1/plans/${state.planId}/ask`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ question }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        out.textContent = "⚠ " + (data.detail || "Error en asistente IA");
+        return;
+      }
+      out.textContent = `${data.answer}\n\n— Modelo: ${data.model} | Tokens: ${data.totalTokens} (${data.promptTokens} in / ${data.completionTokens} out) | Coste petición: ${data.requestCostEur.toFixed(6)} € | Acumulado plano: ${data.planSpentEur.toFixed(6)} € / ${data.planBudgetLimitEur.toFixed(2)} €`;
+      $("finops-badge").textContent = `FinOps: ${data.totalTokens} tokens · ${data.planSpentEur.toFixed(4)} € / ${data.planBudgetLimitEur.toFixed(2)} € plano`;
+    });
+  </script>
+</body>
+</html>
